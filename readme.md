@@ -1,16 +1,14 @@
 # Hai :3
 
-These are all the VScripts i have made for Shenanigans-Inc
-
-i might update these when i update my scripts on there
-
-<3
-
 ## License
 
-This project is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
+This repo is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
 
 
+
+These are all the VScripts i have made for Shenanigans-Inc
+
+i might update these when i update my scripts on there ❤️
 
 <sub>blame github for terrible indention!</sub>
 

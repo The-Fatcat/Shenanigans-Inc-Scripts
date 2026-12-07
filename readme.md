@@ -6,6 +6,11 @@ i might update these when i update my scripts on there
 
 <3
 
+## License
+
+This project is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
+
+
 
 <sub>blame github for terrible indention!</sub>
 

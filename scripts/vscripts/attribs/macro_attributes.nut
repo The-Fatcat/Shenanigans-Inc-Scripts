@@ -386,7 +386,7 @@ function ApplyStuffOnTaunt(player) {
 				force *= max_dist
 			}
 			// printl(force)
-			victim.ApplyGenericPushbackImpulse(-force, attacker)
+			victim.ApplyGenericPushbackImpulse(force * -1, attacker)
 		}
 
 		if(inflictor && victim.IsPlayer() && victim.WeaponsHaveAttribute("dmg from sentry reduced", 1.0)) {

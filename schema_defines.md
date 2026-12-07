@@ -198,15 +198,15 @@
 	"50070"
 	{
 		"name"					"projectiles follow crosshair"
-		"description_format"	"value_is_additive"
 		"description_string"    "Projectiles home into cursor"
+		"description_format"	"value_is_additive"
 		"custom_color"          "223 203 51 255"	// optional
 	}
 	"50071"
 	{
 		"name"					"projectiles always follow crosshair"
-		"description_format"	"value_is_additive"
 		"description_string"    "Projectiles Always home into cursor"
+		"description_format"	"value_is_additive"
 		"custom_color"          "223 203 51 255"	// optional
 	}
 	"50072" // the following projectile follow attributes are left blank on purpose
@@ -256,6 +256,111 @@
 	"50081"
 	{
 		"name"					"projectiles follow crosshair lock sound"
+		"attribute_type"		"string"
+	}
+	// lunchbox attributes
+	"50090"
+	{
+		"name"					"mod ignite on eat"
+		"description_string"    "On Consume: Ignite self for %s1 seconds"
+		"description_format"	"value_is_additive"
+		"precision" 		"2"
+	}
+	"50090"
+	{
+		"name"					"apply attributes on consume"
+		"attribute_type"		"string"
+	}
+	"50091"
+	{
+		"name"					"apply conds on consume"
+		"attribute_type"		"string"
+	}
+	// Macro Attributes
+	"50100"
+	{
+		"name"					"add attributes on taunt"
+		"attribute_type"		"string"
+	}
+	"50101"
+	{
+		"name"					"add conds on taunt"
+		"attribute_type"		"string"
+	}
+	"50102"
+	{
+		"name"					"minicrit while rocket jumping"
+		"description_string"	"Mini-crit while rocket jumping"
+		"description_format"	"value_is_additive"
+		"effect_type"			"positive"
+	}
+	"50103"
+	{
+		"name"					"unhook from victim time"
+	}
+	"50104"
+	{
+		"name"					"unhook from victim next attack"
+	}
+	"50105"
+	{
+		"name"					"dmg from sentry reduced"
+		"attribute_class"		"dmg_from_sentry_reduced" // for bullets
+		"description_string"	"Damage taken from sentries reduced by %s1%"
+		"description_format"	"value_is_percentage"
+		"effect_type"			"positive"
+	}
+	"50106"
+	{
+		"name"					"full stun on hit"
+		"description_string"	"On hit: stun enemy for %s1 seconds"
+		"description_format"	"value_is_additive"
+		"effect_type"			"positive"
+		"precision"				"1"
+	}
+	"50107"
+	{
+		"name"					"disguise on kill"
+		"description_string"	"On Wearer Kill: Disguise as target"
+		"description_format"	"value_is_additive"
+		"effect_type"			"positive"
+	}
+	// 
+	"50110"
+	{
+		"name"					"melee heal allies on hit"
+		"description_string"	"On hit ally: Heal them for %s1 HP!"
+		"description_format"	"value_is_additive"
+		"effect_type"			"positive"
+	}
+	//
+	"50120"
+	{
+		"name"					"use robot voice"
+		// "description_string"    "Your Voice was Replaced by a Machine. . ." // optional
+		"custom_color"          "223 203 51 255"
+	}
+	//
+	"50130"
+	{
+		"name"					"add cond while active"
+	}
+	"50131"
+	{
+		"name"					"add cond while wearer"
+	}
+	"50132"
+	{
+		"name"					"add cond while not active"
+	}
+	"50133"
+	{
+		"name"					"add cond from spawn"
+		"attribute_type"		"string"
+	}
+	"50134"
+	{
+		"name"					"add cond from resupply"
 		"attribute_type"		"string"
 	}
 ```

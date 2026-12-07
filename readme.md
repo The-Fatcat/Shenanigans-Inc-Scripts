@@ -9,7 +9,15 @@ i might update these when i update my scripts on there
 
 <sub>blame github for terrible indention!</sub>
 
-## Basic Documentaion!
+## Custom Attribute Scripts
+> [!IMPORTANT]  
+> EVERY script requires `fatcat_lib.nut`
+
+None of my scripts were built with 4 team support in mind
+
+They <bold>SHOULD</bold> for the most part still work
+
+
 ### baseball_attribs.nut
 - A bunch of attributes for baseball related stuff
 ```js
@@ -102,6 +110,8 @@ i might update these when i update my scripts on there
 
 ### flame_sentry.nut
 - Custom flamethrower sentry
+> [!IMPORTANT]
+> Requires `trace_filter.nut`
 - - Has limited range! use `engy sentry radius increased` with `0.585`
 - - might be adjustible in the future
 ```js
@@ -129,7 +139,7 @@ i might update these when i update my scripts on there
 	// Minimum following speed
 	"projectiles follow crosshair min speed"	: 100.0
 	// Maximum following speed
-	"pprojectiles follow crosshair max speed"	: 10000.0
+	"projectiles follow crosshair max speed"	: 10000.0
 	// Time before newly spawned projectiles can home
 	"projectiles follow crosshair start time"	: 0.1
 
@@ -145,3 +155,132 @@ i might update these when i update my scripts on there
 	// lock on sound path (auto precaches)
 	"projectiles follow crosshair lock sound"	: ""
 ```
+
+### lunchbox_consume_attributes.nut
+- A few attributes for when you use lunchbox items
+```js
+//	Attribute Name					: default value
+	// tf2c's version in this to fix errors
+	"mod ignite on eat"				: 0
+
+	// uses the format
+	// "attribute name=value=duration|"
+	// where `=` is the seperator, and `|` is to separate attributes
+	// leaving duration blank will result in infinite duration
+	// leaving value blank results in a value of 0
+	"apply attributes on consume"	: ""
+
+
+	// uses the format
+	// "condnumber duration|"
+	// where ` ` is the seperator, and `|` is to separate conditions
+	"apply conds on consume"		: ""
+```
+
+### macro_attributes.nut
+- A LOT of attributes <sub>(this was called micro before lol)</sub>
+- - Also adds QOL feature like being able to see ball recharge time from `mod launches balls`
+```js
+//	Attribute Name						: default value
+	// Buttons to disable while active (or always on wearables)
+	// value is bit flags from
+	// https://developer.valvesoftware.com/wiki/Team_Fortress_2/Scripting/Script_Functions/Constants#FButtons
+	"disable buttons"					: 0
+	// Ignored by sentry guns while active (or always on wearables)
+	"ignored by sentrys while active"	: false // (0)
+	// Use a Team Color outline while active (or always on wearables)
+	"outline while active"				: false // (0)
+
+	// uses the format
+	// "attribute name=value=duration|"
+	// where `=` is the seperator, and `|` is to separate attributes
+	// leaving duration blank will result in infinite duration
+	// leaving value blank results in a value of 0
+	"add attributes on taunt"			: ""
+
+	// uses the format
+	// "condnumber duration|"
+	// where ` ` is the seperator, and `|` is to separate conditions
+	"add conds on taunt"				: ""
+
+	// deal mini-crits while rocket jumping
+	"minicrit while rocket jumping"		: false // (0)
+	// un-hook grappling hook victim `value` seconds after hook
+	"unhook from victim time"			: -2 // allows 0
+	// delay the next attack by this (-2 does nothing use -1 for instant)
+	"unhook from victim next attack"	: -2
+	
+	// better version of sentry resistance that works 
+	// against sentrys shooting other projectiles
+	"dmg from sentry reduced"			: 1.0
+
+	// Fully stun hit target for `value` seconds 
+	// (i think minimum time is ~0.5s due to animation)
+	"full stun on hit"					: -1 // allows 0
+
+	// Disguise as the victims class on kill
+	"disguise on kill"					: false // (0)
+```
+
+### melee_heal.nut
+- Heal your allies on hit
+> [!IMPORTANT]
+> Requires `melee_smacks.nut`
+```js
+//	Attribute Name				: default value
+	// Amount to heal per hit
+	"melee heal allies on hit"	: 0
+```
+
+### robot_voice.nut
+- Use Robot Voicelines instead of your flimsy vocal cords
+```js
+//	Attribute Name		: default value
+	// become one with the machines
+	"use robot voice"	: 0
+```
+
+### weaponcond2.nut
+- Rewrite of `weaponcond.nut` for Shenanigans originaly made by `jugheadbomb`
+```js
+//	Attribute Name				: default value
+	// Apply conditions on spawn
+	// uses the format
+	// "condnumber duration|"
+	// where ` ` is the seperator, and `|` is to separate conditions
+	"add cond from spawn"		: ""
+
+	// Apply conditions on resupply
+	"add cond from resupply"	: ""
+
+	// apply conds while weapon is in loadout
+	"add cond while wearer"		: 0 // addcond 0 not supported
+	// apply conds while weapon is active
+	"add cond while active"		: 0 // addcond 0 not supported
+	// apply conds while weapon is not active
+	"add cond while not active"	: 0 // addcond 0 not supported
+```
+
+## Fixes
+Script fixes
+
+### bricklos.nut
+- Prevents bricks from blocking los
+
+### fix_projectile_speed.nut
+- Prevent Console warnings about projectiles too fast!
+
+### fix_strings.nut
+- Prevent Server crashes by purging entity strings on alot of entities
+
+### meter_damage_charge.nut
+- Allow more meter weapons to gain charge via damage done
+```js
+//	Attribute Name				: default value
+	// Item Meter starts empty instead of full
+	"item_meter_starts_empty" 	: false // (0)
+```
+
+### passive_reload_fix.nut
+- Fixes `passive reload holstered` not working on non-crossbows
+- - Also allows you to manipulate the passive reload time by increasing `passive reload holstered`

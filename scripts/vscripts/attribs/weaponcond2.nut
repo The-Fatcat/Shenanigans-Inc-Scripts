@@ -23,9 +23,9 @@
 		local weapons = player.GetWeapons().extend(player.GetSlotWearables())
 
 		foreach (weapon in weapons) {
-			local wearer = weapon.GetAttribute("add cond while wearer", 0)
-			local active = weapon.GetAttribute("add cond while active", 0)
-			local nactive = weapon.GetAttribute("add cond while not active", 0)
+			local wearer = weapon.GetAttribute("add cond while wearer", 0).tointeger()
+			local active = weapon.GetAttribute("add cond while active", 0).tointeger()
+			local nactive = weapon.GetAttribute("add cond while not active", 0).tointeger()
 			local resupply = weapon.GetAttributeString("add cond from resupply", "")
 
 			if(resupply != "") {

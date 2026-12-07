@@ -1,10 +1,8 @@
-# Hai :3
-
-## License
+# License
 
 This repo is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
 
-
+# Hai :3
 
 These are all the VScripts i have made for Shenanigans-Inc
 

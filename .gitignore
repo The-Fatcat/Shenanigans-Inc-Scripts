@@ -1,0 +1,47 @@
+lib/
+modules/
+vscript_io/
+
+# clock's vscripts
+armorsys.nut
+bannerplus.nut
+BLSC.nut
+building_replacer.nut
+burnheal.nut
+chargefix.nut
+civboostgeist.nut
+condextras.nut
+customaura.nut
+damagetypeoverride.nut
+GF&A.nut
+loadout.nut
+lunchboxchanger.nut
+mediguntargetsenemies.nut
+modeloverride_modified.nut
+MOOF.nut
+quakestomp.nut
+selfdamageplz.nut
+speedpad.nut
+spyfix.nut
+taserstuff.nut
+thatonevshwallclimbwhoopee.nut
+weaponmanip.nut
+wearermod.nut
+cat_compat_patch.nut
+
+# others
+boomloader.nut
+emp_disruptor.nut
+weapon_unfortunate_son.nut
+replace_decloak_noise.nut
+inside_jab.nut
+
+weaponcond.nut
+minifix.nut
+
+# mine
+contributor_unusual.nut
+
+// main
+custom_weapons_loader.nut
+mapspawn.nut

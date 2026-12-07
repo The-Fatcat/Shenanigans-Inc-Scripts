@@ -94,7 +94,9 @@ They <bold>SHOULD</bold> for the most part still work
 
 ### emp_disruptor2.nut
 - Throwable sapper that stuns buildings in a radius
-- - W.I.P
+> [!IMPORTANT]
+> W.I.P
+> DOES NOT WORK YET
 
 ### explode_backstabber.nut
 - Get revenge on those damned spies by creating an explosion when you get backstabbed!

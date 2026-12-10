@@ -23,39 +23,69 @@ They <bold>SHOULD</bold> for the most part still work
 - A bunch of attributes for baseball related stuff
 ```js
 //	Attribute Name					: default value
+	// Model of Baseball (effects hitbox) (auto-precached)
 	"ball model"					: ""
+	// Model scale of model (does not effect hitbox)
 	"ball model scale"				: 1
+	// Skin of model
 	"ball skin" 					: -1
+	// Color Tint of Model
 	"ball color"					: "255 255 255"
+	// Sound when launching a ball
 	"ball launch sound"				: ""
+	// Sound when hitting a player
 	"ball hit sound"				: ""
 
 	// physics
+	// Speed of ball
 	"ball speed mult"				: 1
+	// Gravity mult of ball
 	"ball gravity mult"				: 1
+	// Lauching angle from cursor (may not be great)
 	"ball launch angle"				: "-5 0 0"
+	// maximum lifetime of the ball
 	"ball lifetime"					: -1
+	// Hitbox scale of ball
 	"ball hitbox size mult" 		: 1
+	// Maximum bounces the ball can make with objects before despawning
+	// anything = (players, buildings, world, [anything it collides with])
 	"ball max bounces"				: 0
 
+	// Override damage of ball
 	"ball damage"					: 0	
+	// Heal owner on ball hit
 	"ball heal on hit"				: 0	
+	// dont apply a stun when hit
 	"ball no stun"					: 0	
+	// Kill icon override
 	"ball kill icon"				: "" // defaults to "ball"
-	"ball hit teammate attribute"   : ""
-	"ball hit enemy attribute"  	: ""
+
+
 	// these attribute ones use the format
 	// "attribute name=value=duration|"
 	// where `=` is the seperator, and `|` is to separate attributes
 	// leaving duration blank will result in infinite duration
 	// leaving value blank results in a value of 0
-	"ball hit teammate cond"		: ""
-	"ball hit teammate self cond"   : ""
-	"ball hit enemy cond"			: ""
-	"ball hit enemy self cond"  	: ""
+
+	// Attributes applied to Teammates on hit
+	"ball hit teammate attribute"   : ""
+	// Attributes applied to Enemies on hit
+	"ball hit enemy attribute"  	: ""
+
+
 	// these attributes use the format
 	// "condnumber duration|"
 	// where ` ` is the seperator, and `|` is to separate conditions
+
+	// Apply conds to Teammates when hitting
+	"ball hit teammate cond"		: ""
+	// Apply conds to self when hitting teammates
+	"ball hit teammate self cond"   : ""
+	// Apply conds to Enemies when hitting
+	"ball hit enemy cond"			: ""
+	// Apply conds to self when hitting enemies
+	"ball hit enemy self cond"  	: ""
+	
 
 	// explosion (idk need to work on this)
 	"ball explodes"					: 0
@@ -126,37 +156,48 @@ They <bold>SHOULD</bold> for the most part still work
 ### following_projectiles.nut
 - Allow projectiles to home into your cursor
 ```js
-//	Attribute Name								: default value
+//	Attribute Name										: default value
 	// home for this weapon
-	"projectiles follow crosshair"				: false // (0) 
+	"projectiles follow crosshair"						: false // (0) 
 	// Wearables only! always allow homing
-	"projectiles always follow crosshair"		: false // (0)
+	"projectiles always follow crosshair"				: false // (0)
+	
 	// Disable all sounds
-	"projectiles follow crosshair no sound"		: false // (0)
+	"projectiles follow crosshair no sound"				: false // (0)
 	// Disable the visual laser dot
-	"projectiles follow crosshair no dot"		: false // (0)
+	"projectiles follow crosshair no dot"				: false // (0)
+
 	// Minimum turning angle
-	"projectiles follow crosshair min angle"	: 9.0
+	"projectiles follow crosshair min angle"			: 9.0
 	// Maximum turning angle
-	"projectiles follow crosshair max angle"	: 45.0
+	"projectiles follow crosshair max angle"			: 45.0
+
+	// Maximum angle before disabling tracking
+	"projectiles follow crosshair max turn angle"		: 181.0
+	// UNIMPLEMENTED!
+	// supposed to slow projectile down / limit maximum angle if past
+	// idk im braindead and forgot what to do here
+	"projectiles follow crosshair max turn angle speed"	: 0
+
 	// Minimum following speed
-	"projectiles follow crosshair min speed"	: 100.0
+	"projectiles follow crosshair min speed"			: 100.0
 	// Maximum following speed
-	"projectiles follow crosshair max speed"	: 10000.0
+	"projectiles follow crosshair max speed"			: 10000.0
+
 	// Time before newly spawned projectiles can home
-	"projectiles follow crosshair start time"	: 0.1
+	"projectiles follow crosshair start time"			: 0.1
 
 	// Values are from `override projectile type` seperated by `-`
 	// "value" "2-12" would be all rockets
 	// for base rockets: 2
 	// for any arrow related: 8
 	// for cow mangler: 12
-	"allowed crosshair homing projectiles"		: "2"
+	"allowed crosshair homing projectiles"				: "2"
 
 	// unlock sound path (auto precaches)
-	"projectiles follow crosshair unlock sound"	: ""
+	"projectiles follow crosshair unlock sound"			: ""
 	// lock on sound path (auto precaches)
-	"projectiles follow crosshair lock sound"	: ""
+	"projectiles follow crosshair lock sound"			: ""
 ```
 
 ### lunchbox_consume_attributes.nut

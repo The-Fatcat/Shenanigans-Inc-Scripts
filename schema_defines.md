@@ -227,17 +227,25 @@
 	}
 	"50076"
 	{
-		"name"					"projectiles follow crosshair min speed"
+		"name"					"projectiles follow crosshair max turn angle"
 	}
 	"50077"
 	{
-		"name"					"projectiles follow crosshair max speed"
+		"name"					"projectiles follow crosshair max turn angle speed"
 	}
 	"50078"
 	{
-		"name"					"projectiles follow crosshair start time"
+		"name"					"projectiles follow crosshair min speed"
 	}
 	"50079"
+	{
+		"name"					"projectiles follow crosshair max speed"
+	}
+	"50080"
+	{
+		"name"					"projectiles follow crosshair start time"
+	}
+	"50081"
 	{
 		"name"					"allowed crosshair homing projectiles"
 		"attribute_type"		"string"
@@ -248,12 +256,12 @@
 		// for any arrow related: 8
 		// for cow mangler: 12
 	}
-	"50080"
+	"50082"
 	{
 		"name"					"projectiles follow crosshair unlock sound"
 		"attribute_type"		"string"
 	}
-	"50081"
+	"50083"
 	{
 		"name"					"projectiles follow crosshair lock sound"
 		"attribute_type"		"string"

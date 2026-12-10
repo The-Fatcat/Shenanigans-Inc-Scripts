@@ -1,11 +1,12 @@
+# License
+
+This repo is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
+
 # Hai :3
 
 These are all the VScripts i have made for Shenanigans-Inc
 
-i might update these when i update my scripts on there
-
-<3
-
+i might update these when i update my scripts on there ❤️
 
 <sub>blame github for terrible indention!</sub>
 
@@ -94,7 +95,9 @@ They <bold>SHOULD</bold> for the most part still work
 
 ### emp_disruptor2.nut
 - Throwable sapper that stuns buildings in a radius
-- - W.I.P
+> [!IMPORTANT]
+> W.I.P
+> DOES NOT WORK YET
 
 ### explode_backstabber.nut
 - Get revenge on those damned spies by creating an explosion when you get backstabbed!

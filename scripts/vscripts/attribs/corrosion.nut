@@ -437,7 +437,6 @@ class ::Corrosion {
 			RemoveCorrosion()
 			return 0.1
 		}
-			
 		
 		flNextTick = Time() + flTickDur
 		

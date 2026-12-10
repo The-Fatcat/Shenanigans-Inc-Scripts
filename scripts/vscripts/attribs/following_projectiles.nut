@@ -226,11 +226,13 @@ function HomingProjectileThink(self) {
 	}
 	scope.LastCheckedHoming = true
 
-	local MinAngle = getattib("projectiles follow crosshair min angle", 9.0) / 180
-	local MinSpeed = getattib("projectiles follow crosshair min speed", 100.0)
-	local MaxSpeed = getattib("projectiles follow crosshair max speed", 10000.0)
-	local MaxAngle = getattib("projectiles follow crosshair max angle", 45.0) / 180
-	local StartTime = Time() - getattib("projectiles follow crosshair start time", 0.1)
+	local MinAngle 		= getattib("projectiles follow crosshair min angle", 9.0) / 180
+	local MinSpeed 		= getattib("projectiles follow crosshair min speed", 100.0)
+	local MaxSpeed 		= getattib("projectiles follow crosshair max speed", 10000.0)
+	local MaxAngle 		= getattib("projectiles follow crosshair max angle", 45.0) / 180
+	local MaxTurnAngle 	= getattib("projectiles follow crosshair max turn angle", 181) / 180
+	// local MaxTurnAngleSpeed 	= getattib("projectiles follow crosshair max turn angle speed", 0)
+	local StartTime 	= Time() - getattib("projectiles follow crosshair start time", 0.1)
 	// ClientPrint(self, 4, ""+MinAngle+"\n"+MinSpeed+"\n"+MaxAngle)
 
 	foreach (projectile in projectiles) {
@@ -261,7 +263,15 @@ function HomingProjectileThink(self) {
 			if(proj_forward.LengthSqr() > 0.0001)
 				proj_forward.Norm()
 		}
+		/** @type {Vector} */
 		local forward_diff = (new_forward - proj_forward) / 2 // length is now 0 - 1
+		local diff_len = forward_diff.Length()
+		local is_toofar = diff_len > MaxTurnAngle
+
+		if(is_toofar) {
+			// if(MaxTurnAngleSpeed == 0)
+				continue
+		}
 		// local msg = "" + forward_diff.Length() 
 
 		// MATH
@@ -272,13 +282,12 @@ function HomingProjectileThink(self) {
 		// degrees from cursor (MAXIMUM angle will always me 180)
 		// so a DIFF of 1.0 (180.0) means you are fully pointing away
 
-		local diff_len = forward_diff.Length()
 		if (diff_len > 0.0001 && diff_len < MinAngle) { // make it so weak is not so weak
 			forward_diff *= 1 / diff_len
 			forward_diff *= MinAngle
 		}
 		else if(diff_len > MaxAngle) { // clamp max turn degrees, 180 * value, so 0.2777 is 50 degrres maximum???
-			forward_diff /= diff_len
+			forward_diff *= 1 / diff_len
 			forward_diff *= MaxAngle
 		}
 
@@ -286,6 +295,11 @@ function HomingProjectileThink(self) {
 		local forward = proj_forward + (forward_diff)
 		/** @type {Vector} */
 		local velocity = (forward * max(proj_speed, MinSpeed)).clamp(-MaxSpeed, MaxSpeed)
+
+		// if(is_toofar) {
+		// 	velocity.clamp(-MaxTurnAngleSpeed, MaxTurnAngleSpeed)
+		// }
+
 		if(isphysics && physics) {
 			SetPhysVelocity(physics, velocity, velocity)
 		}

@@ -226,6 +226,22 @@ They <bold>SHOULD</bold> for the most part still work
 - - Also adds QOL feature like being able to see ball recharge time from `mod launches balls`
 ```js
 //	Attribute Name						: default value
+	// ALL ATTRIBUTE RELATED ATTRIBUTES HERE!
+
+	// use the following format
+	// "attribute name=value=duration|"
+	// where `=`(equals) is the seperator, and `|`(vertical pipe) is to separate attributes
+	// leaving duration blank will result in infinite duration
+	// leaving value blank results in a value of 0
+
+
+	// ALL CONDITION RELATED ATTRIBUTES HERE!
+
+	// use the following format
+	// "condnumber duration|"
+	// where ` `(space) is the seperator, and `|`(vertical pipe) is to separate conditions
+
+
 	// Buttons to disable while active (or always on wearables)
 	// value is bit flags from
 	// https://developer.valvesoftware.com/wiki/Team_Fortress_2/Scripting/Script_Functions/Constants#FButtons
@@ -235,16 +251,10 @@ They <bold>SHOULD</bold> for the most part still work
 	// Use a Team Color outline while active (or always on wearables)
 	"outline while active"				: false // (0)
 
-	// uses the format
-	// "attribute name=value=duration|"
-	// where `=` is the seperator, and `|` is to separate attributes
-	// leaving duration blank will result in infinite duration
-	// leaving value blank results in a value of 0
+	// Apply Attributes when you taunt
 	"add attributes on taunt"			: ""
 
-	// uses the format
-	// "condnumber duration|"
-	// where ` ` is the seperator, and `|` is to separate conditions
+	// Apply Conditons when you taunt
 	"add conds on taunt"				: ""
 
 	// deal mini-crits while rocket jumping
@@ -264,6 +274,36 @@ They <bold>SHOULD</bold> for the most part still work
 
 	// Disguise as the victims class on kill
 	"disguise on kill"					: false // (0)
+
+	// Add Attributes when Cloaking (gets removed when decloaking)
+	"add attributes from cloaking"		: ""
+	// Remove Attributes when Cloaking
+	"remove attributes from cloaking"	: ""
+
+	// Apply conditions when cloaking
+	"add conds from cloaking"			: ""
+	// Remove conditions when cloaking
+	"remove conds from cloaking"		: ""
+
+	// Add Attributes when De-cloaking (gets removed when cloaking)
+	"add attributes from decloaking"	: ""
+	// Remove Attributes when Decloaking 
+	"remove attributes from decloaking"	: ""
+
+	// Apply conditions when cloaking
+	"add conds from decloaking"			: ""
+	// Remove conditions when cloaking
+	"remove conds from decloaking"		: ""
+
+	// Sound script to replace the decloak sound
+	// if on weapons you can hold, only change sound when they
+	// are your active weapon
+	// wearable weapons will always change the sound
+	// (this can stack for multiple sounds on decloak)
+	"replace decloak sound"				: ""
+
+	// same as above but for cloaking
+	"replace cloak sound"
 ```
 
 ### melee_heal.nut

@@ -381,6 +381,16 @@ PlayerClassNames[TF_CLASS_CIVILIAN] 	= "Civilian"
 ::MASK_SPLITAREAPORTAL			<- (CONTENTS_WATER|CONTENTS_SLIME)
 
 
+::DeCloakingSounds <- [
+	"Player.Spy_UnCloak"
+	"Player.Spy_UnCloakReduced"
+	"Player.Spy_UnCloakFeignDeath"
+	"Player.Spy_SpeedUnCloak"
+]
+::CloakingSounds <- [
+	"Player.Spy_Cloak"
+	"Player.Spy_Cloak"
+]
 
 // i aint remaking this shit
 enum ProjectileType_t
@@ -914,6 +924,57 @@ function CTFPlayer::GetAttributesFromWeapons(attribute, defval, mult, bypass_act
 }
 /** 
  * @param {string} attribute
+ * @param {string} defval
+ * @param {bool} disguises
+ * @param {bool} halloween_mask
+ * 
+ * @param {bool|table} base_tble base table to add them
+ * 
+ * @returns {table}
+ */
+function CTFPlayer::GetStringAttributesFromWearables(attribute, defval, disguises = false, halloween_mask = true, base_tble = false) {
+	local values = null
+	if(base_tble)
+		values = base_tble
+	else 
+		values = {}
+	/** @type {[CEconEntity]} */
+	local weapons = GetSlotWearables(disguises, halloween_mask)
+	foreach (weapon in weapons) {
+		local value = weapon.GetAttributeString(attribute, defval)
+		if(value == "")
+			continue
+		values[weapon.GetIDX()] <- value
+	}
+	return values
+}
+
+/** 
+ * @param {string} attribute
+ * @param {string} defval
+ * 
+ * @returns {table}
+ */
+function CTFPlayer::GetStringAttributesFromWeapons(attribute, defval, bypass_active = false, base_tble = false) {
+	local values = null
+	if(base_tble)
+		values = base_tble
+	else 
+		values = {}
+	/** @type {[CTFWeaponBase]} */
+	local weapons = GetWeapons()
+	foreach (weapon in weapons) {
+		if(bypass_active == false && (weapon.GetAttribute("provide on active", 0) != 0 && GetActiveWeapon() != weapon))
+			continue
+		local value = weapon.GetAttributeString(attribute, defval)
+		if(value == "")
+			continue
+		values[weapon.GetIDX()] <- value
+    }
+	return values
+}
+/** 
+ * @param {string} attribute
  * @param {float} defval
  * @param {bool} mult
  * @param {table} optional
@@ -939,6 +1000,27 @@ function CTFPlayer::GetWeaponsAttribute(attribute, defval, mult, optional = {}) 
 	}
 
 	return value
+}
+/** 
+ * @param {string} attribute
+ * @param {string} defval
+ * @param {table} optional
+ * @returns {table|[string]}
+ */
+function CTFPlayer::GetWeaponsAttributeString(attribute, defval, optional = {}) {
+	local disguises = "disguises" in optional && optional.disguises == true
+	local halloween_mask = "halloween_mask" in optional && optional.halloween_mask == true
+	local bypass_active = "bypass_active" in optional && optional.bypass_active == true
+	// local hookself = "self" in optional && optional.self == true
+	local only_values = "only_values" in optional && optional.only_values == true
+	/** @type {table|[string]} */
+	local value = GetStringAttributesFromWeapons(attribute, defval, bypass_active)
+	GetStringAttributesFromWearables(attribute, defval, disguises, halloween_mask, value)
+
+	// if(hookself) // WHY TF2C
+		// value[-1] <- GetAttributeString(attribute, defval)
+
+	return only_values ? value.values() : value
 }
 
 function CTFPlayer::PlayerClassToName() {
@@ -1056,6 +1138,15 @@ function CTFPlayer::UpdateMovespeed() {
 
 function CTFPlayer::GetActiveWeaponSlot() {
 	return GetActiveWeapon() ? GetActiveWeapon().GetSlot() : SLOT_UNDEFINED
+}
+
+function CTFPlayer::StopCloakSounds() {
+	foreach (sound in CloakingSounds)
+		StopSoundOn(sound, this)
+}
+function CTFPlayer::StopDeCloakSounds() {
+	foreach (sound in DeCloakingSounds)
+		StopSoundOn(sound, this)
 }
 
 class ::EyeTraceData {
@@ -1509,7 +1600,7 @@ function ROOT::PrintArray( array, filter = [], debug_player = null )
  * @param {[string]} filter					strings of either types or keynames
  * @param {CTFPlayer|null} debug_player		player to print to (null means all)
  */
-function ROOT::PrintClass( clas, filter = ["constructor", "IsValid", "getclass", "weakref"], debug_player = null )
+function ROOT::PrintClass( clas, filter = [], debug_player = null )
 	PrintCollection(clas, filter, debug_player)
 
 function ROOT::PrintToConsoleAll(obj)
@@ -1534,7 +1625,7 @@ if (!("Assert" in ROOT))
 // stupidly complicated printing func
 /**
  * @param {table|array|class|instance} collection	said collection of stuff
- * @param {[string]} filter							strings of either types or keynames
+ * @param {[string|class]} filter							strings of either types or keynames
  * @param {CTFPlayer|null} debug_player				player to print to (null means all)
  * 
  * other params are internal for DEEEEP printing
@@ -1590,8 +1681,25 @@ function ROOT::PrintCollection( collection, filter = [], debug_player = null, in
 		// skip internal keys
 		if (key == "__vname" || key == "__vrefs") 
 			continue
+		// internal class keys
+		if (key == "constructor" || key == "IsValid" || key == "getclass" || key == "weakref")
+			continue
 		if (filter.find(key) != null) 
 			continue
+		if(type == "instance" || type == "entity" || type == "class") {
+			local inclass = false
+			foreach (_k, v in filter) {
+				if(typeof v == "class") {
+					// printf("Is Key \"%s\" in %s? "+(key in v).tostring()+"\n", key, v.tostring())
+					if(key in v) {
+						inclass = true
+						break
+					}
+				}
+			}
+			if(inclass)
+				continue
+		}
 
 		local value = (type == "instance") ? (key in collection ? collection[key] : value_in_source) : value_in_source
 		local valType = typeof value
@@ -1675,8 +1783,26 @@ function DecodeAttribAttributeString(str) {
 	return ret_table
 }
 
+function DecodeAttribAttributeRemoveString(str) {
+	return split(str, "|")
+}
+
 /** 
  * @param {string} str
+ * @returns {table}
+ */
+function DecodeAttribCondRemoveString(str) {
+	local ret = {}
+	local values = split(str, "|")
+	foreach (cond in values) {
+		ret[cond.tointeger()] <- null
+	}
+	return ret
+}
+
+/** 
+ * @param {string} str
+ * @returns {[integer]}
  */
 function DecodeAttribProjTypeString(str)
 {
@@ -1707,6 +1833,55 @@ function Vector::clamp(min, max) {
 
 function ROOT::IsListenServer()
 	return !IsDedicatedServer()
+
+/** 
+ * @param {table} tbl1
+ * @param {table} tbl2
+ * @param {table|null} ret_tbl
+ * 
+ * Merges the two tables into one via the ret_tbl arg
+ */
+function ROOT::MergeTables(tbl1, tbl2, ret_tbl = null) {
+	if(ret_tbl == null) {
+		ret_tbl = {}
+	}
+	foreach (k, v in tbl1)
+	{
+		if(k in ret_tbl) {
+			if(IsListenServer())
+				printf("Warning! return table already has key \"%s\" before table 1 was added!")
+			ret_tbl[k] = v
+		}
+		else
+			ret_tbl[k] <- v
+	}
+	foreach (k, v in tbl2)
+	{
+		if(k in ret_tbl) {
+			if(IsListenServer())
+				printf("Warning! return table already has key \"%s\" before table 2 was added!")
+			ret_tbl[k] = v
+		}
+		else
+			ret_tbl[k] <- v
+	}
+	return ret_tbl
+}
+
+/** 
+ * @param {[string]} strs
+ * @param {function} func
+ * 
+ * @returns {table}
+ */
+function DecodeForTheBigShittyFunctionYeah(strs, func) {
+	local table = {}
+	foreach (str in strs) {
+		local temp = func(str)
+		table = MergeTables(temp, table)
+	}
+	return table
+}
 
 /**
  * @param {table} trace
@@ -2101,16 +2276,16 @@ seterrorhandler(function (e) {
 // local TEST_DECODE_FUNCS = false
 
 // local good_Attribresult = @"
-// (table : 0x0000000111874FA0) {
-// 	damage bonus : (array : 0x00000001113C5EC0) [
+// (table : 0x################) {
+// 	damage bonus : (array : 0x################) [
 // 		[0] : 1.5
 // 		[1] : 5.0
 // 	]
-// 	move speed penalty : (array : 0x00000001113B99E0) [
+// 	move speed penalty : (array : 0x################) [
 // 		[0] : 0.8
 // 		[1] : 1.0
 // 	]
-// 	fire rate penalty : (array : 0x000000011155DB70) [
+// 	fire rate penalty : (array : 0x################) [
 // 		[0] : 1.5
 // 		[1] : 6.0
 // 	]
@@ -2118,20 +2293,19 @@ seterrorhandler(function (e) {
 // "
 
 // if(TEST_DECODE_FUNCS) {
-// 	local old_val = Convars.GetInt("mat_queue_mode")
-// 	if(Convars.IsConVarOnAllowList("mat_queue_mode")) {
-// 		Convars.SetValue("mat_queue_mode", 1)
-// 	}
-// 	else {
-// 		printl("Cannot set \"mat_queue_mode\"")
-// 		printl("Lines will be OFF!!")
-// 	}
+// 	printl("WARNING! Lines will be OFF!!")
 // 	printl("Testing DecodeAttribAttributeString:")
 // 	local temp = DecodeAttribAttributeString("damage bonus=1.5=5.0|fire rate penalty=1.5=6.0|move speed penalty=0.8=1.0")
 // 	PrintTable(temp)
 // 	printl(" ")
 // 	printl("Should Look like: ")
 // 	printl(good_Attribresult)
-
-// 	Convars.SetValue("mat_queue_mode", old_val)
 // }
+
+// local cloak_attribs 	= {}
+// local cloak_attribs_strs 	= [
+// 	"damage bonus=1.5=5.0"
+// 	"move speed bonus=1.2=3.5"
+// ]
+// cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
+// PrintTable(cloak_attribs)

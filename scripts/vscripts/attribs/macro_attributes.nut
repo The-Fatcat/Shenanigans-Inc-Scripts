@@ -21,14 +21,14 @@ PrecacheScriptSound("MVM.GiantHeavyStep")
  */
 function DisableButtonThink(self) {
 	self.EnableButtons(self.GetButtonDisabled())
-	local disabled_buttons = self.GetScriptScope().MicroAttribsData.BaseDisabledButtons
+	local disabled_buttons = self.GetScriptScope().MacroAttribsData.BaseDisabledButtons
 	if(self.GetActiveWeapon())
 		disabled_buttons = disabled_buttons | self.GetActiveWeapon().GetAttribute("disable buttons", 0).tointeger()
 
 	if(disabled_buttons & 2048 && self.InCond(TF_COND_STEALTHED))
 		disabled_buttons -= 2048
 
-	// ClientPrint(self, 4, "Disabled Buttons: "+disabled_buttons+"\nBaseValue: "+self.GetScriptScope().MicroAttribsData.BaseDisabledButtons)
+	// ClientPrint(self, 4, "Disabled Buttons: "+disabled_buttons+"\nBaseValue: "+self.GetScriptScope().MacroAttribsData.BaseDisabledButtons)
 
 	self.DisableButtons(disabled_buttons)
 
@@ -40,7 +40,7 @@ function DisableButtonThink(self) {
  * @param {CTFPlayer} self
  */
 function SentryIgnoreActive(self) {
-	local should_ignore = self.GetScriptScope().MicroAttribsData.BaseIgnoredBySentry 
+	local should_ignore = self.GetScriptScope().MacroAttribsData.BaseIgnoredBySentry 
 
 	local active = self.GetActiveWeapon()
 
@@ -59,7 +59,7 @@ function SentryIgnoreActive(self) {
  */
 function StuffOnTaunt(self) {
 	local scope = self.GetScriptScope()
-	local data = scope.MicroAttribsData
+	local data = scope.MacroAttribsData
 	if(!("HasGotTauntAttribs" in data))
 		data.HasGotTauntAttribs <- false
 
@@ -90,7 +90,7 @@ function OutlineWhileActive(self) {
 	if(!active)
 		return 0.1
 	
-	local data = self.GetScriptScope().MicroAttribsData
+	local data = self.GetScriptScope().MacroAttribsData
 
 	if(!IsValidEntity(data.GlowEntity)) {
 		data.GlowEntity = CreateByClassname("tf_glow")
@@ -127,7 +127,7 @@ function ExplodeOnTaunt(self) {
 	if(!self.InCond(TF_COND_TAUNTING))
 		return 0.05
 
-	local data = self.GetScriptScope().MicroAttribsData
+	local data = self.GetScriptScope().MacroAttribsData
 	if(!("DoingBusterTaunt" in data))
 		data.DoingBusterTaunt <- false
 
@@ -149,10 +149,10 @@ function ExplodeOnTaunt(self) {
  */
 function SentryBusterExplode(self) {
 	local scope = self.GetScriptScope()
-	if(!("DoingBusterTaunt" in scope.MicroAttribsData))
-		scope.MicroAttribsData.DoingBusterTaunt <- false
+	if(!("DoingBusterTaunt" in scope.MacroAttribsData))
+		scope.MacroAttribsData.DoingBusterTaunt <- false
 
-	scope.MicroAttribsData.DoingBusterTaunt = false
+	scope.MacroAttribsData.DoingBusterTaunt = false
 	if(!self.IsAlive())
 		return
 
@@ -176,7 +176,7 @@ function SentryBusterExplode(self) {
  * @param {CTFPlayer} self
  */
 function BallRechargeThink(self) {
-	local scope = self.GetScriptScope().MicroAttribsData
+	local scope = self.GetScriptScope().MacroAttribsData
 	if(scope.hasballs == false || !self.IsAlive()) {
 		self.DisplayHudText("", "0 0 0", [-1, -1], 0.5, 3)
 		return -1
@@ -245,6 +245,231 @@ function ApplyStuffOnTaunt(player) {
 
 	player.UpdateMovespeed()
 }
+/** 
+ * @param {CTFPlayer} self
+ */
+function CloakThinking(self) {
+	local scope = self.GetScriptScope()
+	if(!("MacroAttribsData" in scope)) // fuck you if this happens
+		return
+
+	local data = scope.MacroAttribsData
+
+	if(!("CloakSoundsData" in data)) // even more fucky magic!
+	{
+		data.CloakSoundsData <- {
+			cloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+			decloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+		}
+	}
+
+	if(!("WasCloaked" in data)) // fuck you again
+		data.WasCloaked <- false
+
+	if(self.InCond(TF_COND_STEALTHED)) {
+		if(!data.WasCloaked) {
+			data.WasCloaked = true
+
+			ApplyCloakStuff(self)
+			// POSSIBLY REPLACE COND????
+			PlayCustomCloakSounds(self, data.CloakSoundsData.cloaksounds)
+		}
+	}
+	else {
+		if(data.WasCloaked) {
+			data.WasCloaked = false
+
+			ApplyDeCloakStuff(self)
+			PlayCustomCloakSounds(self, data.CloakSoundsData.decloaksounds, false)
+		}
+	}
+
+	return 0.015
+}
+/** 
+ * @param {CTFPlayer} player
+ * @param {table} sound_table
+ * @param {bool} cloaking
+ */
+function PlayCustomCloakSounds(player, sound_table, cloaking = true) {
+	local sounds = []
+	local slot = player.GetActiveWeaponSlot()
+	if(slot > SLOT_UNDEFINED && slot < SLOT_UTILITY)
+		sounds.append(sound_table.weapons[slot])
+
+	foreach (sound in sound_table.wearables)
+		if(sound.len() != 0)
+			sounds.append(sound)
+		
+	sounds = sounds.filter(@(_index, value) value.len() != 0)
+
+	if(sounds.len() == 0)
+		return
+
+	if(cloaking)
+		player.StopCloakSounds()
+	else
+		player.StopDeCloakSounds()
+
+	foreach (sound in sounds) {
+		if(sound == "" || sound.len() <= 1)
+			continue
+		// printl("Playing sound: "+sound.slice(1))
+		EmitSoundOn(sound.slice(1), player)
+	}
+}
+
+/** 
+ * @param {CTFPlayer} player
+ */
+function ApplyCloakStuff(player) {
+	local cloak_attribs 	= {}
+	local remove_attribs 	= {}
+	local decloak_attribs 	= {}
+	local cloak_conds 		= {}
+	local remove_conds 		= {}
+
+	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true, self = true})
+	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from cloaking", 	"", {only_values = true, self = true})
+	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true, self = true})
+	local cloak_conds_strs 		= player.GetWeaponsAttributeString("add conds from cloaking", 			"", {only_values = true, self = true})
+	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from cloaking", 		"", {only_values = true, self = true})
+
+
+	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
+	remove_attribs = DecodeForTheBigShittyFunctionYeah(remove_attribs_strs, DecodeAttribAttributeRemoveString)
+	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribAttributeString)
+	cloak_conds = DecodeForTheBigShittyFunctionYeah(cloak_conds_strs, DecodeAttribCondString)
+	remove_conds = DecodeForTheBigShittyFunctionYeah(remove_conds_strs, DecodeAttribCondRemoveString)
+	
+	foreach (attrib, values in cloak_attribs) {
+		if(typeof values[0] == "string")
+			player.AddCustomAttributeString(attrib, values[0], values[1])
+		else
+			player.AddCustomAttribute(attrib, values[0], values[1])
+	}
+	foreach (attrib in remove_attribs) {
+		player.RemoveCustomAttribute(attrib)
+	}
+	foreach (attrib, _values in decloak_attribs) {
+		player.RemoveCustomAttribute(attrib)
+	}
+	foreach (cond, duration in cloak_conds) {
+		player.AddCondEx(cond, duration, player)
+	}
+	foreach (cond in remove_conds) {
+		player.RemoveCondEx(cond, true)
+	}
+
+	player.UpdateMovespeed()
+}
+/** 
+ * @param {CTFPlayer} player
+ */
+function ApplyDeCloakStuff(player) {
+	local decloak_attribs 	= {}
+	local remove_attribs 	= {}
+	local cloak_attribs 	= {}
+	local decloak_conds 	= {}
+	local remove_conds 		= {}
+
+	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true, self = true})
+	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from decloaking", "", {only_values = true, self = true})
+	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true, self = true})
+	local decloak_conds_strs 	= player.GetWeaponsAttributeString("add conds from decloaking", 		"", {only_values = true, self = true})
+	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from decloaking", 		"", {only_values = true, self = true})
+
+
+	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribAttributeString)
+	remove_attribs = DecodeForTheBigShittyFunctionYeah(remove_attribs_strs, DecodeAttribAttributeRemoveString)
+	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
+	decloak_conds = DecodeForTheBigShittyFunctionYeah(decloak_conds_strs, DecodeAttribCondString)
+	remove_conds = DecodeForTheBigShittyFunctionYeah(remove_conds_strs, DecodeAttribCondRemoveString)
+	
+	foreach (attrib, values in decloak_attribs) {
+		if(typeof values[0] == "string")
+			player.AddCustomAttributeString(attrib, values[0], values[1])
+		else
+			player.AddCustomAttribute(attrib, values[0], values[1])
+	}
+	foreach (attrib in remove_attribs) {
+		player.RemoveCustomAttribute(attrib)
+	}
+	foreach (attrib, _values in cloak_attribs) {
+		player.RemoveCustomAttribute(attrib)
+	}
+	foreach (cond, duration in decloak_conds) {
+		player.AddCondEx(cond, duration, player)
+	}
+	foreach (cond in remove_conds) {
+		player.RemoveCondEx(cond, true)
+	}
+
+	player.UpdateMovespeed()
+}
+
+/** 
+ * @param {CTFPlayer} player
+ */
+function PrecacheCloakSounds(player) {
+	local scope = player.GetScriptScope()
+
+	if(!("MacroAttribsData" in scope)) // fuck you magic!!!
+		scope.MacroAttribsData <- {}
+
+	if(!("CloakSoundsData" in scope.MacroAttribsData)) // even more fucky magic!
+	{
+		scope.MacroAttribsData.CloakSoundsData <- {
+			cloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+			decloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+		}
+	}
+
+	local CloakSounds = scope.MacroAttribsData.CloakSoundsData.cloaksounds
+	local DeCloakSounds = scope.MacroAttribsData.CloakSoundsData.decloaksounds
+
+	/** @type {[CEconEntity|CTFWeaponBase]} */
+	local weps = player.GetWeapons().extend(player.GetSlotWearables())
+	foreach (weapon in weps) {
+		local decloak_sound = weapon.GetAttributeString("replace decloak sound", "")
+		local cloak_sound = weapon.GetAttributeString("replace cloak sound", "")
+
+		local iswep = weapon instanceof CTFWeaponBase
+
+		// printf("Decloak sound for \"%s\" : \"%s\"\n", weapon.tostring(), decloak_sound)
+		// printf("Cloak sound for   \"%s\" : \"%s\"\n", weapon.tostring(), cloak_sound)
+
+		if(decloak_sound != "") {
+			PrecacheScriptSound(decloak_sound)
+			if(iswep)
+				DeCloakSounds.weapons[weapon.GetSlot()] = "_"+decloak_sound
+			else
+				DeCloakSounds.wearables.append("_"+decloak_sound)
+		}
+			
+		if(cloak_sound != "") {
+			PrecacheScriptSound(cloak_sound)
+			if(iswep)
+				CloakSounds.weapons[weapon.GetSlot()] = "_"+cloak_sound
+			else
+				CloakSounds.wearables.append("_"+cloak_sound)
+		}
+	}
+
+	// PrintTable(scope.MacroAttribsData.CloakSoundsData)
+}
 
 
 ::MicroAttributesEvents <- {
@@ -253,17 +478,46 @@ function ApplyStuffOnTaunt(player) {
 
 		player.ValidateScriptScope()
 		local scope = player.GetScriptScope()
-		scope.MicroAttribsData <- {}
-		local data = scope.MicroAttribsData
+		if(!("MacroAttribsData" in scope))
+			scope.MacroAttribsData <- {}
+		local data = scope.MacroAttribsData
 
-		data.BallWeapons <- array(3, null)
-		data.hasballs <- false
-		data.BaseDisabledButtons <- player.GetWearableAttributeValue("disable buttons", 0)
-		data.BaseIgnoredBySentry <- player.GetWearableAttributeValue("ignored by sentrys while active", 0)
-		data.GotAttributesFromTaunt <- false
-		data.LastMinicritRJCheck <- 0
-		data.DoingBusterTaunt <- false
-		data.HasGotTauntAttribs <- false
+		local function setval(name, val) {
+			if(name in data)
+				data[name] = val
+			else
+				data[name] <- val
+		}
+
+		setval("BallWeapons", array(3, null))
+		setval("hasballs", false)
+		setval("BaseDisabledButtons", player.GetWearableAttributeValue("disable buttons", 0))
+		setval("BaseIgnoredBySentry", player.GetWearableAttributeValue("ignored by sentrys while active", 0))
+		setval("GotAttributesFromTaunt", false)
+		setval("LastMinicritRJCheck", 0)
+		setval("DoingBusterTaunt", false)
+		setval("HasGotTauntAttribs", false)
+		setval("WasCloaked", false)
+		local cloaksounddata = {
+			cloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+			decloaksounds = {
+				weapons = array(4, "")
+				wearables = [] // not a fixed size since no slot
+			}
+		}
+		setval("CloakSoundsData", cloaksounddata)
+		// data.BallWeapons <- array(3, null)
+		// data.hasballs <- false
+		// data.BaseDisabledButtons <- player.GetWearableAttributeValue("disable buttons", 0)
+		// data.BaseIgnoredBySentry <- player.GetWearableAttributeValue("ignored by sentrys while active", 0)
+		// data.GotAttributesFromTaunt <- false
+		// data.LastMinicritRJCheck <- 0
+		// data.DoingBusterTaunt <- false
+		// data.HasGotTauntAttribs <- false
+		// data.WasCloaked <- false
 		if(!("GlowEntity" in data))
 			data.GlowEntity <- null
 		if(data.GlowEntity == null || !data.GlowEntity.IsValid()) {
@@ -281,6 +535,7 @@ function ApplyStuffOnTaunt(player) {
 		player.SetContextThink("my mango is to blow up", null, 0)
 		player.SetContextThink("outline while active", null, 0)
 		player.SetContextThink("ignored by sentrys while active", null, 0)
+		player.SetContextThink("cloaks stuff", null, 0)
 
 		if(player.WeaponsHaveAttribute("disable buttons", 0))
 			player.SetContextThink("disable buttons", DisableButtonThink, 0.1)
@@ -298,6 +553,11 @@ function ApplyStuffOnTaunt(player) {
 			player.SetContextThink("my mango is to blow up", ExplodeOnTaunt, 0.1)
 			PrecacheScriptSound("MVM.SentryBusterSpin")
 			PrecacheScriptSound("MVM.SentryBusterExplode")
+		}
+
+		if(player.GetPlayerClass() == TF_CLASS_SPY) { // maybe extend to others with cleaner shit
+			PrecacheCloakSounds(player)
+			player.SetContextThink("cloaks stuff", CloakThinking, 0.1)
 		}
 
 		local weapons = player.GetWeapons()
@@ -329,9 +589,6 @@ function ApplyStuffOnTaunt(player) {
 			player.SetContextThink("BallRechargeThink", BallRechargeThink, 0.1)
 
 		EntFire("glow_on_active", "kill")
-
-
-
 	}
 	function OnScriptHook_OnTakeDamage(params) {
 		/** @type {CBaseEntity|CTFPlayer} */
@@ -351,10 +608,11 @@ function ApplyStuffOnTaunt(player) {
 
 		attacker.ValidateScriptScope()
 		local scope = attacker.GetScriptScope()
-		if(!("MicroAttribsData" in scope))
+		if(!("MacroAttribsData" in scope))
 			return // dont blame me for it not existsing
-		local data = scope.MicroAttribsData
-		if(!("LastMinicritRJCheck" in data)) // sanity check, if this gets hit, then fuck you
+
+		local data = scope.MacroAttribsData
+		if(!("LastMinicritRJCheck" in data)) // sanity check, if this gets hit, then fuck you, it should not happen
 			data.LastMinicritRJCheck <- 0
 
 		if(valid_weapon && weapon.GetAttribute("minicrit while rocket jumping", 0) != 0 && attacker.InAirDueToExplosion() && data.LastMinicritRJCheck+3 < GetFrameCount()) {
@@ -364,11 +622,12 @@ function ApplyStuffOnTaunt(player) {
 
 		if(inflictor && inflictor.GetClassname() == "tf_projectile_grapplinghook" && valid_weapon) {
 			local unhook_time = weapon.GetAttribute("unhook from victim time", -2)
+			local next_attack = weapon.GetAttribute("unhook from victim next attack", -2)
 			if(unhook_time != -2) {
 				EntFireByHandle(attacker, "RunScriptCode", "self.SetGrapplingHookTarget(null, false)", unhook_time, null, null)
 			}
-			if(weapon.GetAttribute("unhook from victim next attack", -2) != -2) {
-				local str = format("SetPropFloat(self, `m_flNextPrimaryAttack`, Time() + %.1f)", weapon.GetAttribute("unhook from victim next attack", 0))
+			if(next_attack != -2) {
+				local str = format("SetPropFloat(self, `m_flNextPrimaryAttack`, Time() + %.1f)", next_attack)
 				EntFireByHandle(weapon, "RunScriptCode", str, unhook_time, null, null)
 			}
 		}

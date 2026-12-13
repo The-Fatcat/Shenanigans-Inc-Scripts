@@ -303,7 +303,7 @@ They <bold>SHOULD</bold> for the most part still work
 	"replace decloak sound"				: ""
 
 	// same as above but for cloaking
-	"replace cloak sound"
+	"replace cloak sound"				: ""
 ```
 
 ### melee_heal.nut

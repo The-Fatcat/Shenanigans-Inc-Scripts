@@ -297,20 +297,34 @@
 	}
 	"50102"
 	{
+		"name"					"remove attributes on taunt"
+		"attribute_type"		"string"
+	}
+	"50103"
+	{
+		"name"					"remove conds on taunt"
+		"attribute_type"		"string"
+	}
+	"50104"
+	{
+		"name"					"taunt stuff requires kills"
+	}
+	"50105"
+	{
 		"name"					"minicrit while rocket jumping"
 		"description_string"	"Mini-crit while rocket jumping"
 		"description_format"	"value_is_additive"
 		"effect_type"			"positive"
 	}
-	"50103"
+	"50106"
 	{
 		"name"					"unhook from victim time"
 	}
-	"50104"
+	"50107"
 	{
 		"name"					"unhook from victim next attack"
 	}
-	"50105"
+	"50108"
 	{
 		"name"					"dmg from sentry reduced"
 		"attribute_class"		"dmg_from_sentry_reduced" // for bullets
@@ -318,7 +332,7 @@
 		"description_format"	"value_is_percentage"
 		"effect_type"			"positive"
 	}
-	"50106"
+	"50109"
 	{
 		"name"					"full stun on hit"
 		"description_string"	"On hit: stun enemy for %s1 seconds"
@@ -326,7 +340,7 @@
 		"effect_type"			"positive"
 		"precision"				"1"
 	}
-	"50107"
+	"50110"
 	{
 		"name"					"disguise on kill"
 		"description_string"	"On Wearer Kill: Disguise as target"
@@ -334,7 +348,7 @@
 		"effect_type"			"positive"
 	}
 	// 
-	"50110"
+	"50111"
 	{
 		"name"					"melee heal allies on hit"
 		"description_string"	"On hit ally: Heal them for %s1 HP!"

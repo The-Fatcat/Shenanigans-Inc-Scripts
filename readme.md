@@ -253,9 +253,16 @@ They <bold>SHOULD</bold> for the most part still work
 
 	// Apply Attributes when you taunt
 	"add attributes on taunt"			: ""
+	// Remove version of above
+	"remove attributes on taunt"		: ""
 
 	// Apply Conditons when you taunt
 	"add conds on taunt"				: ""
+	// Remove version of above
+	"remove conds on taunt"				: ""
+
+	// Number of kills you have to get to grant taunt stuff
+	"taunt stuff requires kills"		: 0
 
 	// deal mini-crits while rocket jumping
 	"minicrit while rocket jumping"		: false // (0)
@@ -301,6 +308,8 @@ They <bold>SHOULD</bold> for the most part still work
 	// wearable weapons will always change the sound
 	// (this can stack for multiple sounds on decloak)
 	"replace decloak sound"				: ""
+	// same as above but for cloaking
+	"replace cloak sound"				: ""
 
 	// same as above but for cloaking
 	"replace cloak sound"				: ""

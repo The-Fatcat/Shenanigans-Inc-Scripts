@@ -213,34 +213,55 @@ function BallRechargeThink(self) {
  * @param {CTFPlayer} player
  */
 function ApplyStuffOnTaunt(player) {
-	local attribs = DecodeAttribAttributeString(player.GetWearableStringAttributeValue("add attributes on taunt", ""))
-	local wep_attribs = (player.GetActiveWeapon() instanceof CEconEntity) ? DecodeAttribAttributeString(player.GetActiveWeapon().GetAttributeString("add attributes on taunt", "")) : {}
-	foreach (k, v in wep_attribs) {
-		// sanity check for dupelicate attributes?
-		attribs[k] <- v
+	local apply_attribs 	= {}
+	local remove_attribs 	= {}
+	local apply_conds 		= {}
+	local remove_conds 		= {}
+
+	if(!("MacroAttribsData" in player.GetScriptScope()))
+		return // fucky magic but again
+
+	local data = player.GetScriptScope().MacroAttribsData
+
+	if(data.KillsRequiredForTauntStuff != 0)
+	{
+		if(data.KillsForTauntStuff < data.KillsRequiredForTauntStuff)
+			return // no grant
+		data.KillsForTauntStuff -= data.KillsRequiredForTauntStuff
 	}
 
-	foreach (attrib, values in attribs) {
+
+	local apply_attribs_strs 	= player.GetWeaponsAttributeString("add attributes on taunt", 		"", {only_values = true})
+	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes on taunt", 	"", {only_values = true})
+	local apply_conds_strs 		= player.GetWeaponsAttributeString("add conds on taunt", 			"", {only_values = true})
+	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds on taunt", 		"", {only_values = true})
+
+	apply_attribs = DecodeForTheBigShittyFunctionYeah(apply_attribs_strs, DecodeAttribAttributeString)
+	remove_attribs = DecodeForTheBigShittyFunctionYeah(remove_attribs_strs, DecodeAttribAttributeRemoveString)
+	apply_conds = DecodeForTheBigShittyFunctionYeah(apply_conds_strs, DecodeAttribCondString)
+	remove_conds = DecodeForTheBigShittyFunctionYeah(remove_conds_strs, DecodeAttribCondRemoveString)
+
+	// PrintTable(apply_attribs)
+	// PrintTable(remove_attribs)
+	// PrintTable(apply_conds)
+	// PrintTable(remove_conds)
+
+
+
+	foreach (attrib, /**@type {[float|string]}*/values in apply_attribs) {
 		if(typeof values[0] == "string")
 			player.AddCustomAttributeString(attrib, values[0], values[1])
 		else
 			player.AddCustomAttribute(attrib, values[0], values[1])
 	}
-
-	// PrintTable(attribs)
-
-	local conds = DecodeAttribCondString(player.GetWearableStringAttributeValue("add conds on taunt", ""))
-	local wep_conds = (player.GetActiveWeapon() instanceof CEconEntity) ? DecodeAttribCondString(player.GetActiveWeapon().GetAttributeString("add conds on taunt", "")) : {}
-	foreach (k, v in wep_conds) {
-		// sanity check not needed cause. . . this makes more sense
-		// if you apply it for 1 second, but active applies it for 3, its usually better for 3. . .
-		conds[k] <- v
+	foreach (attrib in remove_attribs) {
+		player.RemoveCustomAttribute(attrib)
 	}
-	
-	// PrintArray(conds)
-
-	foreach (cond, duration in conds) {
+	foreach (cond, duration in apply_conds) {
 		player.AddCondEx(cond, duration, player)
+	}
+	foreach (cond in remove_conds) {
+		player.RemoveCondEx(cond, true)
 	}
 
 	player.UpdateMovespeed()
@@ -335,11 +356,11 @@ function ApplyCloakStuff(player) {
 	local cloak_conds 		= {}
 	local remove_conds 		= {}
 
-	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true, self = true})
-	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from cloaking", 	"", {only_values = true, self = true})
-	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true, self = true})
-	local cloak_conds_strs 		= player.GetWeaponsAttributeString("add conds from cloaking", 			"", {only_values = true, self = true})
-	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from cloaking", 		"", {only_values = true, self = true})
+	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true})
+	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from cloaking", 	"", {only_values = true})
+	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true})
+	local cloak_conds_strs 		= player.GetWeaponsAttributeString("add conds from cloaking", 			"", {only_values = true})
+	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from cloaking", 		"", {only_values = true})
 
 
 	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
@@ -379,11 +400,11 @@ function ApplyDeCloakStuff(player) {
 	local decloak_conds 	= {}
 	local remove_conds 		= {}
 
-	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true, self = true})
-	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from decloaking", "", {only_values = true, self = true})
-	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true, self = true})
-	local decloak_conds_strs 	= player.GetWeaponsAttributeString("add conds from decloaking", 		"", {only_values = true, self = true})
-	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from decloaking", 		"", {only_values = true, self = true})
+	local decloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from decloaking", 	"", {only_values = true})
+	local remove_attribs_strs 	= player.GetWeaponsAttributeString("remove attributes from decloaking", "", {only_values = true})
+	local cloak_attribs_strs 	= player.GetWeaponsAttributeString("add attributes from cloaking", 		"", {only_values = true})
+	local decloak_conds_strs 	= player.GetWeaponsAttributeString("add conds from decloaking", 		"", {only_values = true})
+	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from decloaking", 		"", {only_values = true})
 
 
 	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribAttributeString)
@@ -446,7 +467,7 @@ function PrecacheCloakSounds(player) {
 		local decloak_sound = weapon.GetAttributeString("replace decloak sound", "")
 		local cloak_sound = weapon.GetAttributeString("replace cloak sound", "")
 
-		local iswep = weapon instanceof CTFWeaponBase
+		local iswep = weapon instanceof CTFWeaponBase && weapon.GetClassname() != "tf_weapon_invis"
 
 		// printf("Decloak sound for \"%s\" : \"%s\"\n", weapon.tostring(), decloak_sound)
 		// printf("Cloak sound for   \"%s\" : \"%s\"\n", weapon.tostring(), cloak_sound)
@@ -498,6 +519,8 @@ function PrecacheCloakSounds(player) {
 		setval("DoingBusterTaunt", false)
 		setval("HasGotTauntAttribs", false)
 		setval("WasCloaked", false)
+		setval("KillsForTauntStuff", 0)
+		setval("KillsRequiredForTauntStuff", player.GetWeaponsAttribute("taunt stuff requires kills", 0, false))
 		local cloaksounddata = {
 			cloaksounds = {
 				weapons = array(4, "")
@@ -667,6 +690,18 @@ function PrecacheCloakSounds(player) {
 			command.KeyValueFromString("targetname", "KILL THIS BITCH")
 			EntFireByHandle(command, "command", format("disguise %d -1", victim.GetPlayerClass()), 0.25, attacker, attacker)
 			EntFire("KILL THIS BITCH", "kill", "", 0.3)
+		}
+
+		if(attacker && attacker.IsPlayer())
+		{
+			if(!("MacroAttribsData" in attacker.GetScriptScope()))
+				return // magic fucker
+			local data = attacker.GetScriptScope().MacroAttribsData
+
+			if(data.KillsRequiredForTauntStuff != 0)
+			{
+				data.KillsForTauntStuff++
+			}
 		}
 	}
 }

@@ -1131,7 +1131,7 @@ function CTFPlayer::UpdateMovespeed() {
 	}
 	else
 	{
-		AddCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, 0.1, this)
+		AddCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, 0.015, this)
 		RemoveCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, true)
 	}
 }

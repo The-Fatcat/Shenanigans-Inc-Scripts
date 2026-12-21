@@ -1,6 +1,9 @@
 lib/
 modules/
 vscript_io/
+chaosmvm/
+infection/
+vssaxtonhale/
 
 # clock's vscripts
 armorsys.nut
@@ -38,9 +41,17 @@ inside_jab.nut
 
 weaponcond.nut
 minifix.nut
+trace_filter.nut
 
 # mine
 contributor_unusual.nut
+fatcat_library.nut 
+ror2.nut
+ror2items.nut
+sandbox.nut
+sandbox2.nut
+
+inside_jab2.nut
 
 // main
 custom_weapons_loader.nut

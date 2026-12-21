@@ -27,6 +27,9 @@ None of my scripts were built with 4 team support in mind
 They <bold>SHOULD</bold> for the most part still work
 
 
+Feel free to make a github issue if somethings missing from here :)
+
+
 ### baseball_attribs.nut
 - A bunch of attributes for baseball related stuff
 ```js
@@ -323,6 +326,7 @@ They <bold>SHOULD</bold> for the most part still work
 
 	// THESE CLOAK ATTRIBUTES ARE SPECIAL :)
 	// CAUSE I FOUND AN ISSUE WITH IT. . . 
+	// (might move apply this fix to all of them idk)
 
 	// use the following format
 	// "attribute name=value=duration=def_value|"
@@ -401,16 +405,19 @@ They <bold>SHOULD</bold> for the most part still work
 ```
 
 ## Fixes
-Script fixes
+Many Fixes that i have had to make
 
 ### bricklos.nut
 - Prevents bricks from blocking los
+- - <sub>yes this is an issue in base game</sub>
 
 ### fix_projectile_speed.nut
 - Prevent Console warnings about projectiles too fast!
+- - <sub>they print 1 warning on spawn instead of constantly</sub>
 
 ### fix_strings.nut
 - Prevent Server crashes by purging entity strings on alot of entities
+- - <sub>i wish this didnt happen so often but it does.</sub>
 
 ### meter_damage_charge.nut
 - Allow more meter weapons to gain charge via damage done

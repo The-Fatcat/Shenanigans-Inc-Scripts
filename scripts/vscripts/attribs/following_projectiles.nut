@@ -282,19 +282,38 @@ function HomingProjectileThink(self) {
 		// degrees from cursor (MAXIMUM angle will always me 180)
 		// so a DIFF of 1.0 (180.0) means you are fully pointing away
 
+		// printl(" ")
+
+		// printl("DIFF LENGTH: " + diff_len)
+		// printl("Old DIFF: " + forward_diff.ToKVString())
+
+		// printl(" ")
+
 		if (diff_len > 0.0001 && diff_len < MinAngle) { // make it so weak is not so weak
 			forward_diff *= 1 / diff_len
 			forward_diff *= MinAngle
 		}
 		else if(diff_len > MaxAngle) { // clamp max turn degrees, 180 * value, so 0.2777 is 50 degrres maximum???
 			forward_diff *= 1 / diff_len
+			// printl(forward_diff.ToKVString())
 			forward_diff *= MaxAngle
+			// printl(forward_diff.ToKVString())
 		}
+
+		// printl(" ")
+
+		// printl("New DIFF: " + forward_diff.ToKVString())
+		// printl("New DIFF LENGTH: " + forward_diff.Length())
+
+		// printl(" ")
 
 		// ClientPrint(self, 4, msg + "\n" + diff_len)
 		local forward = proj_forward + (forward_diff)
+		// ClientPrint(null, 4, "Forward: "+forward.ToKVString())
 		/** @type {Vector} */
 		local velocity = (forward * max(proj_speed, MinSpeed)).clamp(-MaxSpeed, MaxSpeed)
+
+		// ClientPrint(null, 4, "Speed: "+velocity.Length())
 
 		// if(is_toofar) {
 		// 	velocity.clamp(-MaxTurnAngleSpeed, MaxTurnAngleSpeed)

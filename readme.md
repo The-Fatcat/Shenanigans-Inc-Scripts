@@ -125,9 +125,18 @@ They <bold>SHOULD</bold> for the most part still work
 
 ### emp_disruptor2.nut
 - Throwable sapper that stuns buildings in a radius
-> [!IMPORTANT]
-> W.I.P
-> DOES NOT WORK YET
+- - Warning: this is pretty hardcoded (there is a config in script)
+```js
+//	Attribute Name				: default value
+	// Actualy enable the use
+	"emp sapper"				: false // (0)
+	// radius to stun buildings
+	"emp sapper radius"			: 512 // (massive)
+	// how long to live after being thrown
+	"emp sapper lifetime"		: 30.0
+	// multiplier for throw distance
+	"emp sapper throw distance"	: 1.0
+```
 
 ### explode_backstabber.nut
 - Get revenge on those damned spies by creating an explosion when you get backstabbed!
@@ -145,6 +154,7 @@ They <bold>SHOULD</bold> for the most part still work
 - Custom flamethrower sentry
 > [!IMPORTANT]
 > Requires `trace_filter.nut`
+> Requires Custom PCF! `flame_sentry.pcf`
 - - Has limited range! use `engy sentry radius increased` with `0.585`
 - - might be adjustible in the future
 ```js
@@ -279,8 +289,39 @@ They <bold>SHOULD</bold> for the most part still work
 	// (i think minimum time is ~0.5s due to animation)
 	"full stun on hit"					: -1 // allows 0
 
-	// Disguise as the victims class on kill
+	// Disguise as the victims class on kill (only same class, not likely same player)
 	"disguise on kill"					: false // (0)
+
+	// Forces victim (to attempt) to swap to this weapon slot 
+	"force slot on hit"					: -1 // 0 is primary, 1 is secondary, 2 is melee and so on . . 
+
+	// downgrade's tranq crits into mini-crits
+	"no full crit against tranq"		: false // (0)
+
+	// Set Shove damage (wacky fix moment)
+	"shove damage"						: 1 // 1 is the normal ammount lol
+
+	// Makes vicim take crits for `value` seconds (new sources override it i think, i forgor)
+	// All Hits
+	"apply mark for crits on hit"		: 0
+	// On Backstab
+	"apply mark for crits on backstab"	: 0
+	// On Headshot
+	"apply mark for crits on headshot"	: 0
+
+	// Stupid Custom Shove (BAD BAD BAD, DO NOT USE)
+	// format is `recharge_time hit_delay`
+	"custom shove"						: ""
+
+	// THESE CLOAK ATTRIBUTES ARE SPECIAL :)
+	// CAUSE I FOUND AN ISSUE WITH IT. . . 
+
+	// use the following format
+	// "attribute name=value=duration=def_value|"
+	// where `=`(equals) is the seperator, and `|`(vertical pipe) is to separate attributes
+	// leaving duration blank will result in infinite duration
+	// leaving value blank results in a value of 0
+	// leaving def_value blank results in 0
 
 	// Add Attributes when Cloaking (gets removed when decloaking)
 	"add attributes from cloaking"		: ""
@@ -308,9 +349,6 @@ They <bold>SHOULD</bold> for the most part still work
 	// wearable weapons will always change the sound
 	// (this can stack for multiple sounds on decloak)
 	"replace decloak sound"				: ""
-	// same as above but for cloaking
-	"replace cloak sound"				: ""
-
 	// same as above but for cloaking
 	"replace cloak sound"				: ""
 ```

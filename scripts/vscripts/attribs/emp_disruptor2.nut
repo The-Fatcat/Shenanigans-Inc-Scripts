@@ -1,37 +1,10 @@
 
-if("FATCATLIB_PREFIX" in getroottable()) {
-function FormatVector(vector, places = 3)
-{
-	local str = ("%.0"+places+"f ") + ("%.0"+places+"f ") + ("%.0"+places+"f")
-	return format(str, vector.x, vector.y, vector.z)
-}
-GetListenServerHost().AddPreservedThink(function() {
-	local str = "EMP Data:\n"
-	if(!("EMP_Data" in GetScope(self)))
-	{
-		self.PrintToHud("No Data")
-		return 0.25
-	}
-	local Data = GetScope(self).EMP_Data
-	foreach (k, v in Data) {
-		local temp_v = v
-		if(typeof v == "Vector")
-			temp_v = FormatVector(v)
-		str += ("\t" + k + " : " + temp_v + "\n")
-	}
-	self.PrintToHud(str)
-}, "print_scope")
-
-GetListenServerHost().RemoveThink("print_scope")
-}
-
-// DELETE ABOVE LATER
 ::EMP_Config <- {
 	recharge_time       	= 20.0,    	// Time to recharge after  consumed/recalled
 	throw_speed         	= 600.0,   	// Base throw velocity
-	lifetime            	= 30.0,    	// How long thrown sapper persists if missing `emp_sapper_lifetime`
+	lifetime            	= 30.0,    	// How long thrown sapper persists if missing `emp sapper lifetime`
 	sapper_health       	= 100,     	// Health of Thrown Sapper
-	default_radius			= 512.0,	// Default radius if missing `emp_sapper_radius`
+	default_radius			= 512.0,	// Default radius if missing `emp sapper radius`
 	think_rate_active   	= 0.015,   	// Time between main thinks when sapper is active
 	think_rate_default		= 0.05,		// Time between main thinks when sapper is not active
 	disable_scan_rate   	= 0.5,     	// How often to scan for buildings to disable (seconds)
@@ -39,25 +12,6 @@ GetListenServerHost().RemoveThink("print_scope")
 	landing_stable_ticks 	= 3,      	// Consecutive stable ticks to confirm landing
 	out_of_bounds_checks 	= 3,      	// How Many times can the thrown sapper "hit" player clip before failing
 }
-
-
-::SLOT_PRIMARY   	<- 0
-::SLOT_SECONDARY 	<- 1
-::SLOT_MELEE     	<- 2
-::SLOT_UTILITY   	<- 3
-::SLOT_BUILDING  	<- 4
-::SLOT_PDA       	<- 5
-::SLOT_PDA2      	<- 6
-
-::IN_RELOAD    		<- 8192
-
-::TF_COND_STEALTHED <- 4
-
-::TF_TEAM_RED <- 2
-::TF_TEAM_BLU <- 3
-::TF_TEAM_GRN <- 4
-::TF_TEAM_YLW <- 5
-
 
 enum EMPState {
 	Recharging,
@@ -70,28 +24,24 @@ enum EMPState {
 
 ::EMP_ParticleTable <- {
 	"Destroy" : {
-		[TF_TEAM_RED] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_BLU] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_GRN] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_YLW] = "ExplosionCore_sapperdestroyed",
+		[TF_TEAM_RED]  = "ExplosionCore_sapperdestroyed",
+		[TF_TEAM_BLUE] = "ExplosionCore_sapperdestroyed",
 	}
 	"Active" : {
-		[TF_TEAM_RED] = "bot_radio_waves",
-		[TF_TEAM_BLU] = "bot_radio_waves",
-		[TF_TEAM_GRN] = "bot_radio_waves",
-		[TF_TEAM_YLW] = "bot_radio_waves",
+		[TF_TEAM_RED]  = "bot_radio_waves",
+		[TF_TEAM_BLUE] = "bot_radio_waves",
 	}
 	"Activate" : {
-		[TF_TEAM_RED] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_BLU] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_GRN] = "ExplosionCore_sapperdestroyed",
-		[TF_TEAM_YLW] = "ExplosionCore_sapperdestroyed",
+		[TF_TEAM_RED]  = "ExplosionCore_sapperdestroyed",
+		[TF_TEAM_BLUE] = "ExplosionCore_sapperdestroyed",
 	}
 	"Idle" : {
+		[TF_TEAM_RED]  = "sapper_sentry1_fx",
+		[TF_TEAM_BLUE] = "sapper_sentry1_fx",
+	}
+	"Stunned" : {
 		[TF_TEAM_RED] = "sapper_sentry1_fx",
-		[TF_TEAM_BLU] = "sapper_sentry1_fx",
-		[TF_TEAM_GRN] = "sapper_sentry1_fx",
-		[TF_TEAM_YLW] = "sapper_sentry1_fx",
+		[TF_TEAM_BLUE] = "sapper_sentry1_fx",
 	}
 }
 
@@ -109,6 +59,46 @@ enum EMPState {
 
 foreach (_name, sound in EMP_SoundTable)
 	PrecacheSound(sound)
+
+if(!("BuildingsTable"in ROOT)) {
+	::BuildingsTable <- {
+		[0] = [],	// Dispenser
+		[1] = [],	// Teleporter
+		[2] = [],	// Sentrygun
+		// [3] = [], 	// Sapper (useless) 
+		[4] = [],	// Jump-Pad
+		function CleanUpArray(index) {
+			/**@type {[CBaseCombatCharacter]}*/
+			local buildings = this[index]
+			local invalid = []
+			foreach (/**@type {CBaseCombatCharacter}*/building in buildings) {
+				if(!IsValidEntity(building))
+					invalid.append(building)
+			}
+			foreach (building in invalid)
+				buildings.remove(buildings.find(building))
+		}
+		function CleanUpAll() {
+			CleanUpArray(0)
+			CleanUpArray(1)
+			CleanUpArray(2)
+			CleanUpArray(4)
+		}
+		/** 
+		 * @param {CBaseCombatCharacter} building
+		 */
+		function AddBuilding(building) {
+			this[GetPropInt(building, "m_iObjectType")].append(building)
+		}
+
+		/** 
+		 * @returns {[CBaseCombatCharacter]}
+		 */
+		function GetAllBuildings() {
+			return this[0].extend(this[1]).extend(this[2]).extend(this[4])
+		}
+	}
+}
 
 // i like classes
 class ::EMPSapperData {
@@ -235,13 +225,14 @@ function PurgeString(string) {
 	temp.DispatchSpawn()
 }
 
+::RandomizerAttribs <- (Convars.IsConVarOnAllowList("tf2c_randomizer_attributes") && Convars.GetInt("tf2c_randomizer_attributes") != 0)
 
 // function IsRandomizerEnabled()
-// 	return 	(Convars.IsConVarOnAllowList("tf2c_randomizer_attributes") && Convars.GetInt("tf2c_randomizer_attributes") != 0) ||
-// 			(Convars.IsConVarOnAllowList("tf2c_randomizer_items") && Convars.GetInt("tf2c_randomizer_items"))
-function IsRandomizerEnabled()
-	return 	(Convars.IsConVarOnAllowList("tf2c_randomizer_classes") && Convars.GetInt("tf2c_randomizer_classes") != 0) ||
-			(Convars.IsConVarOnAllowList("tf2c_randomizer_items") && Convars.GetInt("tf2c_randomizer_items"))
+// 	return RandomizerAttribs
+function IsRandomizerEnabled() // we dont plan on random classes anymore (too buggy?)
+	return false
+
+Convars.SetChangeCallback("tf2c_randomizer_attributes", function(_name, _oldSVal, _oldFlVal, _newSVal, newFlVal) { RandomizerAttribs = newFlVal != 0 })
 
 function IsInsideSpawnRoom(ent)
 {
@@ -283,17 +274,21 @@ function IsTouchingOutOfBounds(ent, data)
  */
 function GetEMPParticle(section, teamnum)
 {
-	if(teamnum < TF_TEAM_RED || teamnum > TF_TEAM_YLW)
+	if(teamnum < TF_TEAM_RED || teamnum > TF_TEAM_BLUE)
 		return "" // fallback
-	return EMP_ParticleTable[section][teamnum]
+	local section = EMP_ParticleTable[section]
+	if(!(teamnum in section))
+		return "" // fallback
+	
+	return section[teamnum]
 }
 
 /** 
  * think on the thrown sapper
  * 
- * @param {CBaseEntity} self
+ * @param {CBaseAnimating} self
  */
-function SapperThink(self = null)
+function SapperThink(self)
 {
 	if(!IsValidEntity(self))
 		return
@@ -360,13 +355,13 @@ function CheckLanding(self, data)
 	local particle = SpawnEntityFromTable("info_particle_system", {
 		targetname  = "emp_particle_" + UniqueString(),
 		effect_name = GetEMPParticle("Active", self.GetTeam()),
-		origin      = current_pos
+		origin      = self.GetCenter()
 	})
 	particle.AcceptInput("SetParent", "!activator", self, self)
 	particle.AcceptInput("Start", "", null, null)
 	data.sapper_particle = particle
 
-	DispatchParticleEffect(GetEMPParticle("Activate", self.GetTeam()), current_pos, Vector())
+	DispatchParticleEffect(GetEMPParticle("Activate", self.GetTeam()), self.GetCenter(), Vector())
 
 	data.last_building_scan = 0.0
 }
@@ -376,8 +371,63 @@ function CheckLanding(self, data)
  * @param {EMPSapperData} data
  */
 function ScanBuildings(self, data) {
-	local buildings = []
-	// EntitiesInSphere()
+	if(data.last_building_scan + 0.2 > Time())
+		return
+	BuildingsTable.CleanUpAll()
+	local buildings = BuildingsTable.GetAllBuildings()
+
+	local center = self.GetCenter()
+	local radius = self.GetScriptScope().radius
+
+	// DebugDrawSphereInternal(center, radius, 0, 255, 0, false, 0.2)
+
+	foreach (building in buildings) {
+		if(building.GetTeam() == self.GetTeam())
+			continue
+		local dist = (building.GetCenter() - center).Length()
+		if(dist > radius)
+			continue
+
+		local scope = building.GetScriptScope()
+		if(!("StunRemoveTime" in scope))
+			scope.StunRemoveTime <- Time() + 1.0
+		else
+			scope.StunRemoveTime = Time() + 1.0
+
+		if(!("EMPActive" in scope)) {
+			building.SetContextThink("EMP building think", EMPBuildingThink, 0.1)
+			scope.EMPActive <- true
+			local particle = SpawnEntityFromTable("info_particle_system", {
+				targetname  = "emp_stunned_particle_" + UniqueString(),
+				effect_name = GetEMPParticle("Stunned", self.GetTeam()),
+				origin      = building.GetCenter()
+			})
+			scope.EMPPaticle <- particle
+		}
+	}
+
+	data.last_building_scan = Time()
+}
+
+/** 
+ * @param {CBaseCombatCharacter} self
+ */
+function EMPBuildingThink(self) {
+	local scope = self.GetScriptScope()
+	if(scope.StunRemoveTime > Time()) {
+		self.AcceptInput("Disable", "", null, null)
+		SetPropBool(self, "m_bDisabled", true)
+		return 0.2
+	}
+	self.AcceptInput("Show", "", null, null)
+	SetPropBool(self, "m_bDisabled", false)
+	if(IsValidEntity(scope.EMPPaticle))
+	{
+		scope.EMPPaticle.AcceptInput("stop", "", null, null)
+		EntFireByHandle(scope.EMPPaticle, "Kill", "", 0.05, null, null)
+		scope.EMPPaticle = null
+	}
+	delete scope.EMPActive
 }
 
 function SapperInvalidArea(self, reason)
@@ -401,8 +451,10 @@ function SapperInvalidArea(self, reason)
 	RemoveThrownSapper(self, false, false)
 	data.state = EMPState.Ready
 	data.recharge_end = 0.0
-	if(self.GetSapper())
-		self.GetSapper().RemoveAttribute("sapper cant sap")
+
+	local sapper = self.GetSapper()
+	if(sapper)
+		sapper.RemoveAttribute("sapper cant sap")
 }
 
 /** 
@@ -421,7 +473,7 @@ function ThrowEMP(self, weapon, data)
 
 	local eyePos = self.EyePosition()
 	local forward = self.EyeAngles().Forward()
-	local throwSpeed = EMP_Config.throw_speed * weapon.GetAttribute("emp_sapper_throw_distance", 1.0)
+	local throwSpeed = EMP_Config.throw_speed * weapon.GetAttribute("emp sapper throw distance", 1.0)
 	local playerVel = self.GetAbsVelocity()
 	local throwVel = (forward * throwSpeed) + playerVel
 	local spawnPos = eyePos + (forward * 16.0)
@@ -431,11 +483,19 @@ function ThrowEMP(self, weapon, data)
 		targetname = "emp_sapper_" + self.entindex(),
 		model      = EMP_Thrown_Model,
 		origin     = spawnPos,
-		angles     = self.EyeAngles()
+		// angles     = self.EyeAngles()
 	})
 	if (sapper == null) 
 		return false
 
+	local mins = sapper.GetBoundingMins()
+	local maxs = sapper.GetBoundingMaxs()
+	sapper.SetModelScale(1.15, 0)
+	sapper.SetSize(mins * 1.25, maxs * 1.25)
+	sapper.PhysicsDestroyObject()
+	sapper.PhysicsInitNormal(SOLID_VPHYSICS, 0, false)
+
+	sapper.SetAbsAngles(self.EyeAngles())
 	sapper.SetOwner(self)
 	sapper.SetTeam(self.GetTeam())
 	sapper.SetHealth(EMP_Config.sapper_health)
@@ -450,8 +510,8 @@ function ThrowEMP(self, weapon, data)
 
 	sapper.ValidateScriptScope()
 	sapper.SetContextThink("SapperThink", SapperThink, 0.05)
-	sapper.GetScriptScope().lifetime <- Time() + weapon.GetAttribute("emp_sapper_lifetime", EMP_Config.lifetime)
-	sapper.GetScriptScope().radius <- weapon.GetAttribute("emp_sapper_radius", EMP_Config.default_radius)
+	sapper.GetScriptScope().lifetime <- Time() + weapon.GetAttribute("emp sapper lifetime", EMP_Config.lifetime)
+	sapper.GetScriptScope().radius <- weapon.GetAttribute("emp sapper radius", EMP_Config.default_radius)
 
 	local particle = SpawnEntityFromTable("info_particle_system", {
 		targetname  = "emp_particle_" + UniqueString(),
@@ -471,12 +531,6 @@ function ThrowEMP(self, weapon, data)
 	})
 
 	weapon.AddAttribute("sapper cant sap", 1, 0)
-	// --- Effects ---
-	// Reset ambient sound state (will start playing once sapper lands)
-	// data.ambientSoundCurrent = ""
-	// data.ambientSoundEnd = 0.0
-	// data.lastBuildingSapSound = 0.0
-
 	return true
 }
 
@@ -539,20 +593,10 @@ function ProccessReload(self, data, isActive)
 }
 
 /** 
- * @type {function}
- * @param {CTFPlayer} self
- * @param {EMPSapperData} data
- */
-function CleanupEMP(self, data)
-{
-
-}
-
-/** 
  * @param {CTFPlayer} self
  * @returns {float}
  */
-function EMP_Think(self = null)
+function EMP_Think(self)
 {
 	if(!IsValidEntity(self))
 		return -1
@@ -567,6 +611,10 @@ function EMP_Think(self = null)
 
 	/** @type {EMPSapperData} */
 	local Data = self.GetScriptScope().EMP_Data
+
+	if(!self.IsAlive())
+		Data.RemoveSapper()
+
 	local isActive = self.GetActiveWeapon() && (self.GetActiveWeapon().GetClassname() == "tf_weapon_builder")
 	local buttons = NetProps.GetPropInt(self, "m_nButtons")
 
@@ -577,16 +625,12 @@ function EMP_Think(self = null)
 		ProccessReload(self, Data, isActive)
 	Data.last_buttons = buttons
 
-	if(Data.state == EMPState.Ready) {
-	}
-	else {
-		if(Data.state == EMPState.Recharging) {
-			if(Data.recharge_end <= Time()) {
-				Data.recharge_end = 0
-				Data.state = EMPState.Ready
-				if(self.GetSapper())
-					self.GetSapper().RemoveAttribute("sapper cant sap")
-			}
+	if(Data.state == EMPState.Recharging) {
+		if(Data.recharge_end <= Time()) {
+			Data.recharge_end = 0
+			Data.state = EMPState.Ready
+			if(self.GetSapper())
+				self.GetSapper().RemoveAttribute("sapper cant sap")
 		}
 	}
 
@@ -621,7 +665,17 @@ function FindEMPsInRadius(center, radius)
 {
 	local EMPS = []
 	local emp = null
-	while ((emp = Entities.FindByClassnameWithin(emp, "emp_sapper_*", center, radius)) != null) 
+	while ((emp = Entities.FindByNameWithin(emp, "emp_sapper_*", center, radius)) != null) 
+	{
+		EMPS.append(emp)
+	}	
+	return EMPS
+}
+function FindEMPs()
+{
+	local EMPS = []
+	local emp = null
+	while ((emp = Entities.FindByName(emp, "emp_sapper_*")) != null) 
 	{
 		EMPS.append(emp)
 	}	
@@ -646,7 +700,7 @@ function FindEMPsInRadius(center, radius)
 			// PERFORM CLEANUP HERE
 		}
 		local sapper = player.GetWeaponBySlot(SLOT_SECONDARY)
-		if(IsValidEntity(sapper) && sapper.GetAttribute("emp_sapper", 0) != 0) {
+		if(IsValidEntity(sapper) && sapper.GetAttribute("emp sapper", 0) != 0) {
 			player.SetContextThink("EMP Sapper", EMP_Think, 0.1)
 			scope.EMP_Data.weapon = sapper
 		}
@@ -656,46 +710,53 @@ function FindEMPsInRadius(center, radius)
 	function OnScriptEvent_melee_smack(params)
 	{
 		local player = params.player
-		if(!player.IsAlive())
-			return
-
 		local weapon = player.GetActiveWeapon()
-		if(!IsValidEntity(weapon) || weapon.GetSlot() != SLOT_MELEE)
+		if(!IsValidEntity(weapon))
 			return
 
 		local name = weapon.GetClassname().slice(10)
-		if((name != "wrench" && name != "robot_arm"))
+		if(name != "wrench" && name != "robot_arm")
 		{
 			if(weapon.GetAttribute("damage applies to sappers", 0) == 0)
 				return
 		}
 
-		local range = player.GetMeleeRange(60)
+		local range = player.GetMeleeRange(player.IsCrouching() ? 72 : 100)
 
-		local Emps = FindEMPsInRadius(player.EyePosition(), range)
+		// local Emps = FindEMPsInRadius(player.EyePosition(), range)
+		local Emps = FindEMPs()
 
 		if(Emps.len() == 0)
 			return
 
 		local damage = 65
-		damage *= weapon.GetAttribute("dmg penalty vs buildings", 1.0)
-		damage *= weapon.GetAttribute("dmg bonus vs buildings", 1.0)
+		damage *= weapon.CallAttributeHook("mult_dmg_vs_buildings", 1.0)
+		damage *= weapon.CallAttributeHook("mult_dmg", 1.0)
 
 		foreach (sapper in Emps)
 		{
 			if(player.GetTeam() == sapper.GetTeam())
 				return
 
-			local delta = player.EyePosition() - sapper.GetOrigin()
+			local delta = player.EyePosition() - sapper.GetCenter()
+			// DebugDrawLine_vCol(player.EyePosition(), sapper.GetCenter(), Vector(255, 255, 255), false, 5.0)
 			if(delta.Length() > range)
 				return
 
-			delta.Norm()
-			local angle = acos(player.EyeAngles().Forward().Dot(delta)) * 180 / PI
+			local angle = acos(player.EyeAngles().Forward().Dot(delta.Normalized())) * 180 / PI
 
 			if(angle < 130)
 				return
 			sapper.SetHealth(sapper.GetHealth() - abs(damage))
+
+			SendGlobalGameEvent("npc_hurt", {
+				attacker_player = player.GetUserID()
+				entindex = sapper.entindex()
+				damageamount = abs(damage)
+				health = sapper.GetHealth()
+				crit = false
+				weaponid = 0
+			})
 
 			if(sapper.GetHealth() <= 0)
 				RemoveThrownSapper(sapper.GetOwner(), false)
@@ -710,14 +771,15 @@ function FindEMPsInRadius(center, radius)
 		 */
 		local owner = GetPlayerFromUserID(params.userid)
 		local sapper = EntIndexToHScript(params.sapperid)
-		local building = GetPropEntity(sapper, "m_hBuiltOnEntity")
+		// local building = GetPropEntity(sapper, "m_hBuiltOnEntity")
+
 		/** @type {CTFWeaponBase} */
 		local weapon = owner.GetSapper()
 
 		if(!weapon)
 			return
 
-		if(weapon.GetAttribute("emp_sapper", 0)) {
+		if(weapon.GetAttribute("emp sapper", 0)) {
 			sapper.SetModel(EMP_Placed_Model)
 
 			EmitSoundEx({
@@ -727,11 +789,10 @@ function FindEMPsInRadius(center, radius)
 			})
 		}
 	}
+	function OnGameEvent_player_builtobject(params) {
+		if(params.index != OBJ_SAPPER)
+			BuildingsTable.AddBuilding(EntIndexToHScript(params.index))
+	}
 }
 
 __CollectGameEventCallbacks(EMPEventTable)
-
-// REMOVE WHEN DONE
-::Host <- GetListenServerHost()
-GetListenServerHost().ValidateScriptScope()
-GetListenServerHost().GetScriptScope().EMP_Data <- EMPSapperData()

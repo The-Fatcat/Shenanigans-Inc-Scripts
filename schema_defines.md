@@ -347,8 +347,53 @@
 		"description_format"	"value_is_additive"
 		"effect_type"			"positive"
 	}
-	// 
 	"50111"
+	{
+		"name"					"force slot on hit"
+	}
+	"50112"
+	{
+		"name"					"no full crit against tranq"
+		"description_string"	"Tranquilized hits only mini-crit instead of full crit"
+		"description_format"	"value_is_additive"
+		"effect_type"			"negative"
+	}
+	"50113"
+	{
+		"name"					"shove damage"
+	}
+	"50114"
+	{
+		"name"					"apply mark for crits on hit"
+		"description_string"	"On Hit: Victim takes full crits for %s1 seconds"
+		"description_format"	"value_is_additive"
+		"precision"				"1"
+		"effect_type"			"positive"
+	}
+	"50115"
+	{
+		"name"					"apply mark for crits on backstab"
+		"description_string"	"On Backstab: Victim takes full crits for %s1 seconds"
+		"description_format"	"value_is_additive"
+		"precision"				"1"
+		"effect_type"			"positive"
+	}
+	"50116"
+	{
+		"name"					"apply mark for crits on headshot"
+		"description_string"	"On Headshot: Victim takes full crits for %s1 seconds"
+		"description_format"	"value_is_additive"
+		"precision"				"1"
+		"effect_type"			"positive"
+	}
+	"50117"
+	{
+		"name"					"custom shove"
+		"attribute_type"		"string"
+		// in format "recharge_time hit_delay"
+	}
+	// 
+	"50118"
 	{
 		"name"					"melee heal allies on hit"
 		"description_string"	"On hit ally: Heal them for %s1 HP!"
@@ -384,5 +429,22 @@
 	{
 		"name"					"add cond from resupply"
 		"attribute_type"		"string"
+	}
+	// disruptor
+	"50140"
+	{
+		"name"					"emp sapper"
+	}
+	"50141"
+	{
+		"name"					"emp sapper radius"
+	}
+	"50142"
+	{
+		"name"					"emp sapper lifetime"
+	}
+	"50143" // ?
+	{
+		"name"					"emp sapper throw distance"
 	}
 ```

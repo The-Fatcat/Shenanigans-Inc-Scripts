@@ -293,11 +293,44 @@ function CloakThinking(self) {
 	if(!("WasCloaked" in data)) // fuck you again
 		data.WasCloaked <- false
 
+	/** 
+	 * @param {table} input
+	 */
+	local function OhMyGodJustUnFuckThisShit(input) {
+		local _time = Time()
+		local _remove = []
+		foreach (attrib, data in input) {
+			if(data.remove_time > _time)
+				continue
+			local def = data.def_value
+			local is_str = typeof def == "string"
+			foreach (/**@type {CEconEntity}*/weapon in self.GetWeapons().extend(self.GetSlotWearables())) {
+				local orig = 0
+				if(is_str) {
+					orig = weapon.GetAttributeString(attrib, def)
+					weapon.AddAttributeString(attrib, def, 0)
+					weapon.AddAttributeString(attrib, orig, 0)
+				} else {
+					orig = weapon.GetAttribute(attrib, def)
+					weapon.AddAttribute(attrib, def, 0)
+					weapon.AddAttribute(attrib, orig, 0)
+				}
+			}
+			_remove.append(attrib)
+		}
+		foreach (name in _remove)
+			delete input[name]
+	}
+	OhMyGodJustUnFuckThisShit(data.UnFuckTheCloakShits.cloaking)
+	OhMyGodJustUnFuckThisShit(data.UnFuckTheCloakShits.decloaking)
+
+	// PrintTable(GetListenServerHost().GetScriptScope().MacroAttribsData.UnFuckTheCloakShits.decloaking)
+
 	if(self.InCond(TF_COND_STEALTHED)) {
 		if(!data.WasCloaked) {
 			data.WasCloaked = true
 
-			ApplyCloakStuff(self)
+			ApplyCloakStuff(self, data)
 			// POSSIBLY REPLACE COND????
 			PlayCustomCloakSounds(self, data.CloakSoundsData.cloaksounds)
 		}
@@ -306,7 +339,7 @@ function CloakThinking(self) {
 		if(data.WasCloaked) {
 			data.WasCloaked = false
 
-			ApplyDeCloakStuff(self)
+			ApplyDeCloakStuff(self, data)
 			PlayCustomCloakSounds(self, data.CloakSoundsData.decloaksounds, false)
 		}
 	}
@@ -348,8 +381,9 @@ function PlayCustomCloakSounds(player, sound_table, cloaking = true) {
 
 /** 
  * @param {CTFPlayer} player
+ * @param {table} data
  */
-function ApplyCloakStuff(player) {
+function ApplyCloakStuff(player, data) {
 	local cloak_attribs 	= {}
 	local remove_attribs 	= {}
 	local decloak_attribs 	= {}
@@ -363,17 +397,31 @@ function ApplyCloakStuff(player) {
 	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from cloaking", 		"", {only_values = true})
 
 
-	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
+	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribUnFuckedAttributeString)
 	remove_attribs = DecodeForTheBigShittyFunctionYeah(remove_attribs_strs, DecodeAttribAttributeRemoveString)
 	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribAttributeString)
 	cloak_conds = DecodeForTheBigShittyFunctionYeah(cloak_conds_strs, DecodeAttribCondString)
 	remove_conds = DecodeForTheBigShittyFunctionYeah(remove_conds_strs, DecodeAttribCondRemoveString)
+
+
+	// PrintTable(cloak_attribs)
+	// PrintTable(remove_attribs)
+	// PrintTable(decloak_attribs)
+	// PrintTable(cloak_conds)
+	// PrintTable(remove_conds)
 	
 	foreach (attrib, values in cloak_attribs) {
 		if(typeof values[0] == "string")
 			player.AddCustomAttributeString(attrib, values[0], values[1])
 		else
 			player.AddCustomAttribute(attrib, values[0], values[1])
+
+		data.UnFuckTheCloakShits.cloaking[attrib] <- {
+			remove_time = Time() + values[1]
+			def_value = values[2]
+		}
+
+		// printf("Applied Attribute \"%s\" onto %s with a value of \"%s\" with a duration of %.02f seconds\n", attrib, player.tostring(), values[0].tostring(), values[1])
 	}
 	foreach (attrib in remove_attribs) {
 		player.RemoveCustomAttribute(attrib)
@@ -387,13 +435,14 @@ function ApplyCloakStuff(player) {
 	foreach (cond in remove_conds) {
 		player.RemoveCondEx(cond, true)
 	}
-
+	
 	player.UpdateMovespeed()
 }
 /** 
  * @param {CTFPlayer} player
+ * @param {table} data
  */
-function ApplyDeCloakStuff(player) {
+function ApplyDeCloakStuff(player, data) {
 	local decloak_attribs 	= {}
 	local remove_attribs 	= {}
 	local cloak_attribs 	= {}
@@ -407,17 +456,27 @@ function ApplyDeCloakStuff(player) {
 	local remove_conds_strs 	= player.GetWeaponsAttributeString("remove conds from decloaking", 		"", {only_values = true})
 
 
-	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribAttributeString)
+	decloak_attribs = DecodeForTheBigShittyFunctionYeah(decloak_attribs_strs, DecodeAttribUnFuckedAttributeString)
 	remove_attribs = DecodeForTheBigShittyFunctionYeah(remove_attribs_strs, DecodeAttribAttributeRemoveString)
 	cloak_attribs = DecodeForTheBigShittyFunctionYeah(cloak_attribs_strs, DecodeAttribAttributeString)
 	decloak_conds = DecodeForTheBigShittyFunctionYeah(decloak_conds_strs, DecodeAttribCondString)
 	remove_conds = DecodeForTheBigShittyFunctionYeah(remove_conds_strs, DecodeAttribCondRemoveString)
+
+	// PrintTable(decloak_attribs)
+	// PrintTable(decloak_conds)
 	
 	foreach (attrib, values in decloak_attribs) {
 		if(typeof values[0] == "string")
 			player.AddCustomAttributeString(attrib, values[0], values[1])
 		else
 			player.AddCustomAttribute(attrib, values[0], values[1])
+
+		data.UnFuckTheCloakShits.decloaking[attrib] <- {
+			remove_time = Time() + values[1]
+			def_value = values[2]
+		}
+
+		// printf("Applied Attribute \"%s\" onto %s with a value of \"%s\" with a duration of %.02f seconds\n", attrib, player.tostring(), values[0].tostring(), values[1])
 	}
 	foreach (attrib in remove_attribs) {
 		player.RemoveCustomAttribute(attrib)
@@ -492,6 +551,251 @@ function PrecacheCloakSounds(player) {
 	// PrintTable(scope.MacroAttribsData.CloakSoundsData)
 }
 
+class ::CustomCondition {
+	/** @type {string} */
+	m_szName = null
+	/** @type {CTFPlayer} */
+	m_hOuter = null
+
+
+	/** @type {float} */
+	m_flRemoveTime = null
+
+	/** @type {function|null} */
+	m_OnTakeDamage = null
+
+	/** @type {function|null} */
+	m_OnApply = null
+
+	/** 
+	 * @param {string} name
+	 * @param {CTFPlayer} outer
+	 * @param {function|null} ontakedmg
+	 * @param {function|null} onapply
+	 */
+	constructor(name, outer, duration, ontakedmg = null, onapply = null) {
+		this.m_szName = name
+		this.m_hOuter = outer
+
+		this.m_OnApply = onapply
+		this.m_OnTakeDamage = ontakedmg
+
+		OnApply(duration)
+	}
+
+	function SetOnApply(onapply = null) {
+		m_OnApply = onapply
+	}
+	function SetOnTakeDamage(ontakedmg = null) {
+		m_OnTakeDamage = ontakedmg
+	}
+
+	/** 
+	 * @param {table} params
+	 */
+	function OnTakeDamage(params) {
+		if(m_flRemoveTime < Time())
+			return
+		if(m_OnTakeDamage != null)
+			m_OnTakeDamage(params)
+	}
+
+	/** 
+ 	 * @param {float} duration
+	 */
+	function OnApply(duration) {
+		m_flRemoveTime = Time() + (duration < 0 ? 10000000 : duration)
+		
+		if(m_OnApply != null)
+			m_OnApply()
+	}
+}
+
+/** 
+ * @param {CTFPlayer} self
+ */
+function ShoveThink(self) {
+	// local data = self.GetScriptScope().MacroAttribsData
+
+	// local weapons = data.ShoveWeapons
+
+	// foreach (weapon in weapons) {
+	// }
+
+	local active = self.GetActiveWeapon()
+	if(!IsValidEntity(active))
+		return 0.1
+	active.ValidateScriptScope()
+
+	if(active.GetAttributeString("custom shove", "") == "")
+		return 0.1
+
+	local scope = active.GetScriptScope()
+
+	local active_shove = scope.ShoveHitTime != -1
+
+	// in future
+	if(active_shove && scope.ShoveHitTime > Time()) {
+		self.AddCustomAttribute("disable weapon switch", 1, 1.0)
+		return 0.05
+	}
+
+	if(active_shove && scope.ShoveHitTime < Time()) {
+		scope.ShoveHitTime = -1
+		PeformShove(self, active)
+		// PERFORM ACTUAL SHOVE HIT
+
+		return 0.05 // rather not have INSTANT SHOVES
+	}
+
+	if(scope.ShoveRecoverTime >= Time()) {
+		self.AddCustomAttribute("disable weapon switch", 1, 0.2)
+		if(scope.ShoveRecoverTime - 0.3 < Time())
+			self.AddCustomAttribute("disable weapon switch", 0, -1)
+	}
+
+	if(scope.ShoveRecoverTime >= Time())
+		return 0.05
+
+	self.AddCustomAttribute("disable weapon switch", 0, -1)
+
+	if(scope.ShoveHitTime != -1 && scope.ShoveHitTime < Time()) {
+		scope.ShoveHitTime = -1
+		PeformShove(self, active)
+		// PERFORM ACTUAL SHOVE HIT
+
+		return 0.05 // rather not have INSTANT SHOVES
+	}
+
+	if(self.GetButtons() & IN_ATTACK2) {
+		scope.ShoveRecoverTime = Time() + scope.ShoveRecharge
+		scope.ShoveHitTime = Time() + scope.ShoveHitDelay
+	}
+
+	return 0.05
+}
+
+/** 
+ * @param {CTFPlayer} player
+ * @param {CTFWeaponBase} weapon
+ */
+function PeformShove(player, weapon) {
+	local eye_pos = player.EyePosition()
+	local center = player.GetCenter()
+
+	local Enemies = []
+	for (local i = 0; i <= MaxClients().tointeger(); i++) {
+		local plr = PlayerInstanceFromIndex(i)
+
+		if(!IsValidPlayer(plr))
+			continue
+
+		if(!plr.IsAlive())
+			continue
+
+		if(plr.GetTeam() == TF_TEAM_SPECTATOR || !AreEnemies(plr, player))
+			continue
+
+		if( (center - plr.GetCenter()).LengthSqr() > ( 150.0*150.0 )  )
+			continue
+
+		if(!CanPointSeePoint(eye_pos, plr.EyePosition()))
+			continue
+
+		Enemies.append(plr)
+	}
+
+
+	// hey shitass, this is genuinly so fucked
+	// i just want to kill myself
+	// this so fucking annoyhing to deal with
+	// ehy cant it just work like normal
+	// and play the fuckign annimation'
+	// on other ufkcing models
+
+	// i am not giving any fucking indicator then
+	// this is fucking stupid that i dont want to live anymore
+
+	// i am not okay right now
+
+	/** @type {CBaseAnimating}*/
+	// local arms = player.GetViewModel(0)
+	// local arm_model = arms.GetModelName()
+	// // printl(arms)
+	// // printl(arm_model)
+	// // printl(arms.LookupSequence("shove"))
+	// // printl(arms.LookupSequence("shove2"))
+	// local seqval = arms.LookupSequence("shove") || arms.LookupSequence("shove2") || arms.LookupSequence("ss_alt_fire")
+	// if(seqval == -1) {
+	// 	arms.SetModel("models/weapons/v_models/v_typewriter.mdl")
+	// 	seqval = arms.LookupSequence("shove2")
+	// }
+	// arms.ResetSequence(seqval)
+	// local function fucker(self) {
+	// 	if(GetPropEntity(self, "m_hWeapon") == weapon)
+	// 		self.SetModel(arm_model)
+	// }
+	// arms.SetContextThink("delayed fix", fucker, 1.0)
+
+	if(Enemies.len() == 0)
+		return
+
+	local forward = player.EyeAngles().Forward()
+
+	local trace = {
+		start = eye_pos
+		end = eye_pos + (forward * 50.0)
+		ignore = player
+		hullmin = Vector(-16, -16, -16)
+		hullmax = Vector(16, 16, 16)
+		mask = MASK_SHOT_HULL
+
+		filter = function( entity ) {
+			if(Enemies.find(entity) != null)
+				return TRACE_STOP
+			return TRACE_CONTINUE
+		}
+	}
+	TraceHullFilter(trace)
+
+	if(trace.hit && trace.enthit) {
+		/** @type {CTFPlayer} */
+		local victim = trace.enthit
+		if(!victim.IsPlayer())
+			return
+		EmitSoundOn("Weapon_Hands.PushImpact", player)
+
+		victim.ApplyGenericPushbackImpulse((victim.GetOrigin() - player.GetOrigin()).Normalized() * 400.0, player)
+
+		local damage = weapon.GetAttribute("shove damage", 1.0)
+		local damage_pos = player.GetOrigin() + (forward * 50.0)
+		local force = (Vector() + forward).Normalized()
+		// Calculate an impulse large enough to push a 75kg man 4 in/sec per point of damage
+		force *= (damage * (75 * 4)) * ((1.0 / damage) * 80)
+		victim.TakeDamageCustom(weapon, player, weapon, force, damage_pos, damage, DMG_MELEE|DMG_NEVERGIB|DMG_CLUB, 0)
+	}
+
+	// local name = weapon.GetModelName()
+	// printl(weapon.GetModelName())
+	// printl(weapon.GetViewModel(0))
+	// weapon.SetCustomViewModel("models/weapons/v_models/v_typewriter.mdl")
+	// weapon.SetModel("models/weapons/v_models/v_typewriter.mdl")
+	// weapon.ResetSequence(weapon.LookupSequence("shove"))
+	// local arms = player.GetViewModel(0)
+	// printl(player.GetViewModel(0).GetModelName())
+	// printl(weapon.LookupSequence("shove"))
+	// // weapon.ResetSequence()
+
+	// arms.SetModel(arm_model)
+
+	// printl(weapon.GetModelName())
+	// printl(weapon.GetViewModel(0))
+	// weapon.SetModel(name)
+	// weapon.SetCustomViewModel("")
+
+}
+
+
 
 ::MicroAttributesEvents <- {
 	function OnGameEvent_post_inventory_application(params) {
@@ -503,8 +807,8 @@ function PrecacheCloakSounds(player) {
 			scope.MacroAttribsData <- {}
 		local data = scope.MacroAttribsData
 
-		local function setval(name, val) {
-			if(name in data)
+		local function setval(name, val, clear=true) {
+			if(name in data && clear)
 				data[name] = val
 			else
 				data[name] <- val
@@ -521,7 +825,7 @@ function PrecacheCloakSounds(player) {
 		setval("WasCloaked", false)
 		setval("KillsForTauntStuff", 0)
 		setval("KillsRequiredForTauntStuff", player.GetWeaponsAttribute("taunt stuff requires kills", 0, false))
-		local cloaksounddata = {
+		setval("CloakSoundsData", {
 			cloaksounds = {
 				weapons = array(4, "")
 				wearables = [] // not a fixed size since no slot
@@ -530,8 +834,21 @@ function PrecacheCloakSounds(player) {
 				weapons = array(4, "")
 				wearables = [] // not a fixed size since no slot
 			}
-		}
-		setval("CloakSoundsData", cloaksounddata)
+		})
+		setval("UnFuckTheCloakShits", {
+			cloaking = {
+				// KEY is attribute name
+				// VALUE is a table
+				// 		SAID table containes 2 keys
+				//				remove_time
+				//				def_value
+			}
+			decloaking = {}
+		})
+
+		setval("CustomConditions", {})
+		setval("HasShove", false)
+		setval("ShoveWeapons", array(3, null))
 		// data.BallWeapons <- array(3, null)
 		// data.hasballs <- false
 		// data.BaseDisabledButtons <- player.GetWearableAttributeValue("disable buttons", 0)
@@ -585,14 +902,33 @@ function PrecacheCloakSounds(player) {
 
 		local weapons = player.GetWeapons()
 		foreach (weapon in weapons) {
+			weapon.ValidateScriptScope()
+			local wep_scope = weapon.GetScriptScope()
+
 			if(weapon.GetAttributeString("mod launches ball", "") != "") {
 				local str = weapon.GetAttributeString("mod launches ball", "")
-				weapon.ValidateScriptScope()
-				weapon.GetScriptScope().LastBallShot <- 0.0
-				weapon.GetScriptScope().BallRechargeTime <- split(str, " ")[0].tofloat()
+				wep_scope.LastBallShot <- 0.0
+				wep_scope.BallRechargeTime <- split(str, " ")[0].tofloat()
 				data.BallWeapons[weapon.GetSlot()] = weapon
 				data.hasballs = true
 			}
+
+			// should be in format "recharge_time hit_delay"
+			if(weapon.GetAttributeString("custom shove", "") != "") {
+				data.HasShove = true
+				data.ShoveWeapons[weapon.GetSlot()] = weapon
+				local tdata = split(weapon.GetAttributeString("custom shove", ""), " ")
+				// how long a shove takes to recover after actually hitting
+				wep_scope.ShoveRecharge <- tdata[0].tofloat()
+				// how long until a shove hits after activating
+				wep_scope.ShoveHitDelay <- tdata.len() < 2 ? 0.2 : tdata[1].tofloat()
+
+				// when will the shove recharge
+				wep_scope.ShoveRecoverTime <- 0.0
+				// when will the shove hit (-1 when not during a shove)
+				wep_scope.ShoveHitTime <- -1
+			}
+			
 			// if(weapon.GetAttributeString("item set idxs", "") != "") {
 			// 	itemset_data[weapon instanceof CTFWeaponBase ? weapon.GetSlot() : -1]
 			// }
@@ -611,7 +947,11 @@ function PrecacheCloakSounds(player) {
 		if(data.hasballs)
 			player.SetContextThink("BallRechargeThink", BallRechargeThink, 0.1)
 
+		if(data.HasShove)
+			player.SetContextThink("shove think", ShoveThink, 0.1)
+
 		EntFire("glow_on_active", "kill")
+		// EntFire("tf_wearable", "RunScriptCode", "if(self.GetModelName() == `models/effects/santa_hat.mdl`) self.Kill()", 0.1, null)
 	}
 	function OnScriptHook_OnTakeDamage(params) {
 		/** @type {CBaseEntity|CTFPlayer} */
@@ -632,7 +972,10 @@ function PrecacheCloakSounds(player) {
 		attacker.ValidateScriptScope()
 		local scope = attacker.GetScriptScope()
 		if(!("MacroAttribsData" in scope))
-			return // dont blame me for it not existsing
+			return // dont blame me for it not existing
+
+		victim.ValidateScriptScope()
+		local vscope = victim.GetScriptScope()
 
 		local data = scope.MacroAttribsData
 		if(!("LastMinicritRJCheck" in data)) // sanity check, if this gets hit, then fuck you, it should not happen
@@ -679,6 +1022,66 @@ function PrecacheCloakSounds(player) {
 
 		if(valid_weapon && victim.IsPlayer() && weapon.GetAttribute("full stun on hit", -1) != -1) {
 			victim.StunPlayer(weapon.GetAttribute("full stun on hit", -1), 1, TF_STUN_BOTH|TF_STUN_NO_EFFECTS, attacker)
+		}
+		if(valid_weapon && victim.IsPlayer() && weapon.GetAttribute("force slot on hit", -1) != -1) {
+			local slot = weapon.GetAttribute("force slot on hit", -1)
+			EntFireByHandle(victim, "RunScriptCode", format("self.SwapToWeaponSlot(%d)", slot), 0)
+		}
+
+		if(valid_weapon && victim.IsPlayer() && attacker.IsPlayer()) {
+			if(weapon.GetAttribute("no full crit against tranq", 0) && victim.InCond(136)) { // TF2C_COND_TRANQUILIZED
+				attacker.AddCustomAttribute("crits_become_minicrits", 1, 0.015)
+				EntFireByHandle(attacker.GetActiveWeapon(), "RunScriptCode", "local function a(v)self.AddAttribute(`crits_become_minicrits`,v,0);local v=self.GetAttribute(`crits_become_minicrits`,0);a(0);a(v)", 0.03)
+			}
+		}
+
+		if(valid_weapon && victim.IsPlayer()) {
+			// NOT THE BEST BUT FUCK YOU!!!!
+			if(params.damage_type == (DMG_CLUB|DMG_NEVERGIB|DMG_BLAST_SURFACE) && params.damage == 1 && params.damage_custom == 0) {
+				params.damage = weapon.GetAttribute("shove damage", 1).tointeger()
+			}
+		}
+
+		if(victim.IsPlayer()) {
+			if(!("MacroAttribsData" in vscope))
+				return // dont blame me for it not existing
+			local vdata = vscope.MacroAttribsData
+
+			if(vdata.CustomConditions.len() != 0) {
+				foreach (/**@type {CustomCondition}*/cond in vdata.CustomConditions) {
+					// PrintClass(cond)
+					cond.OnTakeDamage(params)
+				}
+			}
+		}
+
+		if(valid_weapon && victim.IsPlayer()) {
+			if(!("MacroAttribsData" in vscope))
+				return // dont blame me for it not existing
+
+			local custom_conds = vscope.MacroAttribsData.CustomConditions
+
+			local function ATTR(name, def=0) return weapon.GetAttribute(name, def) != def
+			local function GETATTR(name, def=0) return weapon.GetAttribute(name, def)
+
+			local MarkforKritz = ATTR("apply mark for crits on hit") || (ATTR("apply mark for crits on backstab") && params.damage_custom == TF_DMG_CUSTOM_BACKSTAB)|| (ATTR("apply mark for crits on headshot") && params.damage_custom == TF_DMG_CUSTOM_HEADSHOT)
+			// if(weapon.GetAttribute("apply mark for crits on hit", -1) != -1 || weapon.GetAttribute("apply mark for crits on backstab", -1) != -1) {
+			if(MarkforKritz) {
+				local duration = GETATTR("apply mark for crits on hit") || GETATTR("apply mark for crits on backstab")
+				if(!("mark for crits" in custom_conds)) {
+					custom_conds["mark for crits"] <- CustomCondition("mark for crits", victim, duration, 
+					function(params) {
+						params.damage_type = params.damage_type | Constants.FDmgType.DMG_ACID
+						params.crit_type = 2
+					},
+					function () {
+						victim.AddCondEx(TF_COND_MARKEDFORDEATH, duration, victim)
+					})
+				} else {
+					custom_conds["mark for crits"].SetOnApply(function() victim.AddCondEx(TF_COND_MARKEDFORDEATH, duration, victim))
+					custom_conds["mark for crits"].OnApply(duration)
+				}
+			}
 		}
 	}
 	function OnGameEvent_player_death(params) {

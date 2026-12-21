@@ -59,7 +59,7 @@ function FlameSentryRemoved() {
 	local scope = self.GetScriptScope()
 	if("flame_particle" in scope && IsValidEntity(scope.flame_particle)) {
 		scope.flame_particle.AcceptInput("Stop", "", null, null)
-		scope.flame_particle.Destroy()
+		scope.flame_particle.SetContextThink("ContextKill", ContextKill, 0.05)
 	}
 }
 /** 
@@ -83,6 +83,24 @@ function UndoSentryShootSound(params) {
 }
 
 Entities.EnableEntityListening()
+
+/** 
+ * @param {CBaseAnimating} self
+ */
+function FlameParticleThink(self) {
+	local owner = self.GetOwner()
+	if(!IsValidEntity(owner)) {
+		self.AcceptInput("Stop", "", null, null)
+		self.SetContextThink("ContextKill", ContextKill, 0.05)
+		return
+	}
+	return 0.25
+}
+
+function ContextKill(self) {
+	if(IsValidEntity(self))
+		self.Kill()
+}
 
 //////////
 /** 
@@ -182,6 +200,8 @@ function FlameSentry(self)
 				start_active = 1
 			})
 			scope.flame_particle.SetAbsOrigin(vecEyePos)
+			scope.flame_particle.SetOwner(self)
+			scope.flame_particle.SetContextThink("FuckYourFlame", FlameParticleThink, 0)
 		}
 
 		if (isDebug == false && m_iShells > 0 && scope.NextAmmoUse <= Time()) {
@@ -230,6 +250,8 @@ function FlameSentry(self)
 			effect_name = "sentry_flamethrower"
 		})
 		scope.flame_particle.SetAbsOrigin(vecEyePos)
+		scope.flame_particle.SetOwner(self)
+		scope.flame_particle.SetContextThink("FuckYourFlame", FlameParticleThink, 0)
 	}
 	scope.flame_particle.SetAbsAngles(QAngle(flPitch * RAD2DEG, flYaw * RAD2DEG, 0))
 	if (m_iShells == 0)

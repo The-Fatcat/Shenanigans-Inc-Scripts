@@ -279,6 +279,9 @@ if (!("ConstantNamingConvention" in ROOT)) // make sure folding is only done onc
 	}
 }
 
+::TF_TEAM_UNASSIGNED 			<- 0
+::TF_TEAM_SPECTATOR 			<- 1
+
 ///////// Stun Flags
 ::TF_STUN_NONE					<- 0
 ::TF_STUN_MOVEMENT				<- (1<<0)
@@ -312,6 +315,7 @@ if (!("ConstantNamingConvention" in ROOT)) // make sure folding is only done onc
 
 ::TRACE_MAX <- 65536
 ::MASK_PLAYERSOLID <- 33636363
+::MASK_WORLD 					<- (CONTENTS_SOLID|CONTENTS_MOVEABLE|CONTENTS_WINDOW)
 ::TF_JUMP_MIN_SPEED		<- 268.3281572999747
 
 ////////// Particle Attachment
@@ -1031,6 +1035,9 @@ function CTFPlayer::PlayerClassToName() {
 function CTFPlayer::IsPressingButton( button )
 	return ( GetButtons() & button ) ? true : false
 
+function CTFPlayer::IsCrouching()
+	return IsPressingButton(IN_DUCK)
+
 function CTFPlayer::AreViewModelsFlipped()
 	return Convars.GetClientConvarValue("cl_flipviewmodels", entindex()).tointeger() != 0
 
@@ -1123,17 +1130,29 @@ function CTFPlayer::GetPercentMaxHealth( percent )
 	return GetMaxHealth().tofloat() * (percent.tofloat() / 100)
 
 function CTFPlayer::UpdateMovespeed() {
+	local cond_dur = GetCondDuration(TF_COND_SPEED_BOOST)
+	local reload_mult = GetCustomAttribute("halloween reload time decreased", 1.0)
+	local firerate_mult = GetCustomAttribute("halloween fire rate bonus", 1.0)
+	local jump_mult = GetCustomAttribute("halloween increased jump height", 1.0)
+
 	if (InCond(TF_COND_HALLOWEEN_SPEED_BOOST))
 	{
 		local duration = GetCondDuration(TF_COND_HALLOWEEN_SPEED_BOOST)
 		RemoveCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, true)
 		AddCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, duration, this)
+		reload_mult = firerate_mult = jump_mult = 1
 	}
 	else
 	{
 		AddCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, 0.015, this)
 		RemoveCondEx(TF_COND_HALLOWEEN_SPEED_BOOST, true)
 	}
+
+
+	if(cond_dur != 0)			AddCondEx(TF_COND_SPEED_BOOST, cond_dur, this) // i want cond providers :sob:
+	if(reload_mult != 1.0)		AddCustomAttribute("halloween reload time decreased", reload_mult, -1)
+	if(firerate_mult != 1.0)	AddCustomAttribute("halloween fire rate bonus", firerate_mult, -1)
+	if(jump_mult != 1.0)		AddCustomAttribute("halloween increased jump height", jump_mult, -1)
 }
 
 function CTFPlayer::GetActiveWeaponSlot() {
@@ -1148,6 +1167,35 @@ function CTFPlayer::StopDeCloakSounds() {
 	foreach (sound in DeCloakingSounds)
 		StopSoundOn(sound, this)
 }
+
+/** 
+ * @param {integer|CBaseEntity} slot
+ */
+function CTFPlayer::SwapToWeaponSlot(slot) {
+	/** @type {CBaseCombatWeapon} */
+	local weapon = GetWeaponBySlot(slot)
+	if(weapon instanceof CBaseCombatWeapon && weapon.IsAllowedToSwitch())  {
+		Weapon_Switch(weapon)
+	}
+	// if we failed we failed
+}
+
+/**
+ * @param {integer} index
+ */
+function CTFPlayer::ForceChangeClass( index, respawn = false )
+{
+	local old_class = GetPlayerClass()
+	if (old_class != TF_CLASS_ENGINEER && index == TF_CLASS_ENGINEER)
+		RemoveAllObjects(false)
+	SetPlayerClass(index)
+	SetPropInt(this, "m_Shared.m_iDesiredPlayerClass", index)
+	if (respawn)
+		ForceRegenerateAndRespawn()
+	else
+		Regenerate(true)
+}
+
 
 class ::EyeTraceData {
 	/**
@@ -1782,6 +1830,46 @@ function DecodeAttribAttributeString(str) {
 	}
 	return ret_table
 }
+/** 
+ * @param {string} str
+ * @returns {table}
+ */
+function DecodeAttribUnFuckedAttributeString(str) {
+	local ret_table = {}
+	local attribs = split(str, "|")
+	// PrintTable(attribs)
+	foreach (attrib in attribs) {
+		local temp = split(attrib, "=")
+		// PrintArray(temp)
+		if(temp.len() == 0)
+			continue
+		local attribute = temp[0]
+		local value = 0
+		local duration = -1
+		local def = 0
+		if(temp.len() >= 2){
+			try {
+				value = temp[1].tofloat()
+			}
+			catch(e) {}
+		}
+		if(temp.len() >= 3) {
+			try {
+				duration = temp[2].tofloat()
+			}
+			catch(e) {}
+		}
+		if(temp.len() >= 4) {
+			try {
+				def = temp[3].tofloat()
+			}
+			catch(e) {}
+		}
+		
+		ret_table[attribute] <- [value, duration, def]
+	}
+	return ret_table
+}
 
 function DecodeAttribAttributeRemoveString(str) {
 	return split(str, "|")
@@ -1913,6 +2001,21 @@ function ROOT::AreEnemies(ent1, ent2) {
 	if(Convars.GetInt("mp_friendlyfire") != 0)
 		return true
 	return ent1.GetTeam() != ent2.GetTeam()
+}
+
+/**
+ * @param {Vector} point1
+ * @param {Vector} point2
+ */
+function ROOT::CanPointSeePoint( point1, point2 )
+{
+	local trace = {
+		start = point1
+		end = point2
+		mask = MASK_WORLD
+	}
+	TraceLineEx(trace)
+	return !trace.hit
 }
 
 function ROOT::dummy_ent() {
@@ -2193,6 +2296,91 @@ function GetDebugPlayer() {
 	}
 	return null
 }
+
+/** 
+ * @param {Vector} center
+ * @param {float} length
+ * @param {integer} r
+ * @param {integer} g
+ * @param {integer} b
+ * @param {bool} noDepthTest
+ * @param {float} flDuration
+ */
+function DebugDrawAxis( center, length, r, g, b, noDepthTest, flDuration)
+{
+	DebugDrawLine( center + Vector( 0, 0, -length ), center + Vector( 0, 0, length ), r, g, b, noDepthTest, flDuration )
+	DebugDrawLine( center + Vector( 0, -length, 0 ), center + Vector( 0, length, 0 ), r, g, b, noDepthTest, flDuration )
+	DebugDrawLine( center + Vector( -length, 0, 0 ), center + Vector( length, 0, 0 ), r, g, b, noDepthTest, flDuration )
+}
+
+::NDebugOverlay_CircleSegments <- 16
+
+/** 
+ * @param {Vector} center
+ * @param {float} radius
+ * @param {integer} r
+ * @param {integer} g
+ * @param {integer} b
+ * @param {bool} noDepthTest
+ * @param {float} flDuration
+ * @param {bool} bDrawAxis
+ */
+function ROOT::DebugDrawSphereInternal( center, radius, r, g, b, noDepthTest, flDuration, bDrawAxis = true, segments = 16)
+{
+	/** @type {Vector} */
+	local edge = Vector(1, 1, 1)
+	/** @type {Vector} */
+	local lastEdge = Vector()
+
+	local Line = DebugDrawLine
+	if (bDrawAxis)
+		DebugDrawAxis( center, radius, r, g, b, noDepthTest, flDuration )
+
+	lastEdge = Vector( radius + center.x, center.y, center.z )
+
+	local CircleAngle = 360.0 / NDebugOverlay_CircleSegments.tofloat()
+
+	if (segments != 16)
+		CircleAngle = 360.0 / segments.tofloat()
+
+	/** @type {float} */
+	local angle = 0.0
+	for ( angle = 0.0; angle <= 360.0; angle += CircleAngle )
+	{
+		edge.x = radius * cos( angle / 180.0 * PI ) + center.x
+		edge.y = center.y
+		edge.z = radius * sin( angle / 180.0 * PI ) + center.z
+
+		Line( edge, lastEdge, r, g, b, noDepthTest, flDuration )
+
+		lastEdge = edge + Vector()
+	}
+
+	lastEdge = Vector( center.x, radius + center.y, center.z )
+	for ( angle = 0.0; angle <= 360.0; angle += CircleAngle )
+	{
+		edge.x = center.x
+		edge.y = radius * cos( angle / 180.0 * PI ) + center.y
+		edge.z = radius * sin( angle / 180.0 * PI ) + center.z
+
+		Line( edge, lastEdge, r, g, b, noDepthTest, flDuration )
+
+		lastEdge = edge + Vector()
+	}
+
+	lastEdge = Vector( center.x, radius + center.y, center.z )
+	for ( angle = 90.0; angle <= 450.0; angle += CircleAngle ) // da fuk
+	{
+		edge.x = radius * cos( angle / 180.0 * PI ) + center.x
+		edge.y = radius * sin( angle / 180.0 * PI ) + center.y
+		edge.z = center.z
+
+		Line( edge, lastEdge, r, g, b, noDepthTest, flDuration )
+
+		lastEdge = edge + Vector()
+	}
+}
+
 if(false) {
 seterrorhandler(function (e) {
 	local dbg = GetDebugPlayer()
@@ -2272,6 +2460,17 @@ seterrorhandler(function (e) {
 	return
 })
 }
+
+::FatcatLibEvents <- { // TODO
+	function OnScriptHook_OnTakeDamage(params) {
+		if(params.damage_custom == TF_DMG_CUSTOM_BACKSTAB)
+			FireScriptEvent("player_backstabbed", params)
+	}
+	function OnScriptEvent_player_backstabbed(_params) {}
+}
+__CollectGameEventCallbacks(FatcatLibEvents)
+
+
 
 // local TEST_DECODE_FUNCS = false
 

@@ -2,6 +2,14 @@
 
 This repo is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
 
+So Please, if using any of these scripts, just give credit. . . 
+something simple like this in the description
+
+```js
+Vscript by: 'TheFatcat'
+```
+
+
 # Hai :3
 
 These are all the VScripts i have made for Shenanigans-Inc

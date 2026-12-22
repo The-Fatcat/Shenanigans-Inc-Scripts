@@ -54,6 +54,8 @@ They **SHOULD** for the most part still work
 	"ball gravity mult"				: 1
 	// Lauching angle from cursor (may not be great)
 	"ball launch angle"				: "-5 0 0"
+	// Offset from the players eyes where the ball spawns (NON FUNCTIONAL FOR NOW)
+	"ball launch offset"			: "32 0 -25"
 	// maximum lifetime of the ball
 	"ball lifetime"					: -1
 	// Hitbox scale of ball
@@ -62,8 +64,8 @@ They **SHOULD** for the most part still work
 	// anything = (players, buildings, world, [anything it collides with])
 	"ball max bounces"				: 0
 
-	// Override damage of ball
-	"ball damage"					: 0	
+	// Damage of ball on hit
+	"ball damage"					: 15
 	// Heal owner on ball hit
 	"ball heal on hit"				: 0	
 	// dont apply a stun when hit
@@ -98,8 +100,12 @@ They **SHOULD** for the most part still work
 	"ball hit enemy self cond"  	: ""
 	
 
-	// explosion (idk need to work on this)
+	// Radius of explosion when ball dies
 	"ball explodes"					: 0
+	// How much damage the explosion deals (has radius falloff)
+	"ball explosion damage"			: 0
+	// explosion should always gib (might not work)
+	"ball explosion always gib"		: false //(0)
 ```
 
 ### bomb_healths.nut

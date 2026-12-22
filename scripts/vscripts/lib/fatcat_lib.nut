@@ -617,10 +617,10 @@ function CTFPlayer::GetWeapons()
 
 /** 
  * @param {bool} disguises
- * @param {bool} halloween_mask
+ * @param {bool} seasonal_hats
  * @returns {[CEconEntity]}
  */
-function CTFPlayer::GetWearables(disguises = false, halloween_mask = true) {
+function CTFPlayer::GetWearables(disguises = false, seasonal_hats = true) {
 	local wearables = []
 	for (local child = FirstMoveChild(); child; child = child.NextMovePeer())
 	{
@@ -630,7 +630,7 @@ function CTFPlayer::GetWearables(disguises = false, halloween_mask = true) {
 		if(disguises == false && NetProps.HasProp(child, "m_bDisguiseWearable") && GetPropBool(child, "m_bDisguiseWearable") == true)
 			continue
 
-		if(halloween_mask == false && startswith(child.GetModelName(), "models/player/halloween") && child.GetModelName().find("mask") != null)
+		if(seasonal_hats == false && (startswith(child.GetModelName(), "models/player/halloween/") || startswith(child.GetModelName(), "models/player/santa/")))
 			continue
 		
 		wearables.append(child)
@@ -655,12 +655,12 @@ function CTFPlayer::GetSapper()
 /** 
  * @returns {[CEconEntity]}
  */
-function CTFPlayer::GetSlotWearables(disguises = false, halloween_mask = true)
+function CTFPlayer::GetSlotWearables(disguises = false, seasonal_hats = true)
 {
 	/** @type {[CTFWeaponBase]} */
 	local weapons = GetWeapons()
 	/** @type {[CBaseAnimating]} */
-	local wearables = GetWearables(disguises, halloween_mask)
+	local wearables = GetWearables(disguises, seasonal_hats)
 
 	foreach (weapon in weapons) {
 		local index = wearables.find(GetPropEntity(weapon, "m_hExtraWearable"))
@@ -888,14 +888,14 @@ function CTFPlayer::FindWearableOrWeaponByAttributeValue(attribute, defval, valu
  * @param {float|integer} defval
  * @param {bool} mult
  * @param {bool} disguises
- * @param {bool} halloween_mask
+ * @param {bool} seasonal_hats
  * 
  * @returns {float|integer}
  */
-function CTFPlayer::GetAttributesFromWearables(attribute, defval, mult, disguises = false, halloween_mask = true) {
+function CTFPlayer::GetAttributesFromWearables(attribute, defval, mult, disguises = false, seasonal_hats = true) {
 	local value = mult ? 1.0 : 0.0
 	/** @type {[CEconEntity]} */
-	local weapons = GetSlotWearables(disguises, halloween_mask)
+	local weapons = GetSlotWearables(disguises, seasonal_hats)
 	foreach (weapon in weapons) {
 		if(mult)
 			value *= weapon.GetAttribute(attribute, defval)
@@ -930,20 +930,20 @@ function CTFPlayer::GetAttributesFromWeapons(attribute, defval, mult, bypass_act
  * @param {string} attribute
  * @param {string} defval
  * @param {bool} disguises
- * @param {bool} halloween_mask
+ * @param {bool} seasonal_hats
  * 
  * @param {bool|table} base_tble base table to add them
  * 
  * @returns {table}
  */
-function CTFPlayer::GetStringAttributesFromWearables(attribute, defval, disguises = false, halloween_mask = true, base_tble = false) {
+function CTFPlayer::GetStringAttributesFromWearables(attribute, defval, disguises = false, seasonal_hats = true, base_tble = false) {
 	local values = null
 	if(base_tble)
 		values = base_tble
 	else 
 		values = {}
 	/** @type {[CEconEntity]} */
-	local weapons = GetSlotWearables(disguises, halloween_mask)
+	local weapons = GetSlotWearables(disguises, seasonal_hats)
 	foreach (weapon in weapons) {
 		local value = weapon.GetAttributeString(attribute, defval)
 		if(value == "")
@@ -986,19 +986,19 @@ function CTFPlayer::GetStringAttributesFromWeapons(attribute, defval, bypass_act
  */
 function CTFPlayer::GetWeaponsAttribute(attribute, defval, mult, optional = {}) {
 	local disguises = "disguises" in optional && optional.disguises == true
-	local halloween_mask = "halloween_mask" in optional && optional.halloween_mask == true
+	local seasonal_hats = "seasonal_hats" in optional && optional.seasonal_hats == true
 	local bypass_active = "bypass_active" in optional && optional.bypass_active == true
 	local hookself = "self" in optional && optional.self == true
 	local value = mult ? 1.0 : 0.0
 	if(mult) {
 		value *= GetAttributesFromWeapons(attribute, defval, mult, bypass_active)
-		value *= GetAttributesFromWearables(attribute, defval, mult, disguises, halloween_mask)
+		value *= GetAttributesFromWearables(attribute, defval, mult, disguises, seasonal_hats)
 		if(hookself)
 			value *= GetCustomAttribute(attribute, defval)
 	}
 	else {
 		value += GetAttributesFromWeapons(attribute, defval, mult, bypass_active)
-		value += GetAttributesFromWearables(attribute, defval, mult, disguises, halloween_mask)
+		value += GetAttributesFromWearables(attribute, defval, mult, disguises, seasonal_hats)
 		if(hookself)
 			value += GetCustomAttribute(attribute, defval)
 	}
@@ -1013,13 +1013,13 @@ function CTFPlayer::GetWeaponsAttribute(attribute, defval, mult, optional = {}) 
  */
 function CTFPlayer::GetWeaponsAttributeString(attribute, defval, optional = {}) {
 	local disguises = "disguises" in optional && optional.disguises == true
-	local halloween_mask = "halloween_mask" in optional && optional.halloween_mask == true
+	local seasonal_hats = "seasonal_hats" in optional && optional.seasonal_hats == true
 	local bypass_active = "bypass_active" in optional && optional.bypass_active == true
 	// local hookself = "self" in optional && optional.self == true
 	local only_values = "only_values" in optional && optional.only_values == true
 	/** @type {table|[string]} */
 	local value = GetStringAttributesFromWeapons(attribute, defval, bypass_active)
-	GetStringAttributesFromWearables(attribute, defval, disguises, halloween_mask, value)
+	GetStringAttributesFromWearables(attribute, defval, disguises, seasonal_hats, value)
 
 	// if(hookself) // WHY TF2C
 		// value[-1] <- GetAttributeString(attribute, defval)
@@ -2197,6 +2197,10 @@ class ::ExplosionData {
 	/** @type {string} */
 	icon_override = null
 
+
+	/** @type {bool} */
+	always_gib = false
+
 	/** 
 	 * @type {function}
 	 * @param {CTFPlayer} _player
@@ -2216,6 +2220,7 @@ class ::ExplosionData {
 		this.base_radius	= "radius"		in optional && optional.radius ? optional.radius : 146
 		this.explode_delay	= "delay"		in optional && optional.delay ? optional.delay : 0
 		this.icon_override	= "icon"		in optional && optional.icon.len() ? optional.icon : ""
+		this.always_gib		= "alwaysgib"	in optional && (optional.alwaysgib == true || optional.alwaysgib != 0)
 	}
 }
 
@@ -2252,6 +2257,8 @@ function CreateExplosion(data) {
 			// if((IsValidEntity(params.inflictor) && params.inflictor.GetClassname() != data.icon_override) || !IsValidEntity(params.inflictor)) {
 			if(params.inflictor == pipe) {
 				params.inflictor = killicon
+				if(!(params.damage_type & DMG_ALWAYSGIB) && data.always_gib)
+					params.damage_type = params.damage_type | DMG_ALWAYSGIB
 			}
 		}
 		__CollectGameEventCallbacks(scope)
@@ -2460,17 +2467,6 @@ seterrorhandler(function (e) {
 	return
 })
 }
-
-::FatcatLibEvents <- { // TODO
-	function OnScriptHook_OnTakeDamage(params) {
-		if(params.damage_custom == TF_DMG_CUSTOM_BACKSTAB)
-			FireScriptEvent("player_backstabbed", params)
-	}
-	function OnScriptEvent_player_backstabbed(_params) {}
-}
-__CollectGameEventCallbacks(FatcatLibEvents)
-
-
 
 // local TEST_DECODE_FUNCS = false
 

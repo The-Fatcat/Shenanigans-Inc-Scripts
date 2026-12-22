@@ -65,7 +65,7 @@ if(!("BuildingsTable"in ROOT)) {
 		[0] = [],	// Dispenser
 		[1] = [],	// Teleporter
 		[2] = [],	// Sentrygun
-		// [3] = [], 	// Sapper (useless) 
+		[3] = [], 	// Sapper (useless) 
 		[4] = [],	// Jump-Pad
 		function CleanUpArray(index) {
 			/**@type {[CBaseCombatCharacter]}*/
@@ -82,6 +82,7 @@ if(!("BuildingsTable"in ROOT)) {
 			CleanUpArray(0)
 			CleanUpArray(1)
 			CleanUpArray(2)
+			CleanUpArray(3)
 			CleanUpArray(4)
 		}
 		/** 
@@ -95,7 +96,7 @@ if(!("BuildingsTable"in ROOT)) {
 		 * @returns {[CBaseCombatCharacter]}
 		 */
 		function GetAllBuildings() {
-			return this[0].extend(this[1]).extend(this[2]).extend(this[4])
+			return this[0].extend(this[1]).extend(this[2]).extend(this[3]).extend(this[4])
 		}
 	}
 }
@@ -790,8 +791,7 @@ function FindEMPs()
 		}
 	}
 	function OnGameEvent_player_builtobject(params) {
-		if(params.index != OBJ_SAPPER)
-			BuildingsTable.AddBuilding(EntIndexToHScript(params.index))
+		BuildingsTable.AddBuilding(EntIndexToHScript(params.index))
 	}
 }
 

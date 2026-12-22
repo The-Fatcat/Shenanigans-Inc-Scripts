@@ -1,6 +1,7 @@
 Entities.EnableEntityListening()
 
 ::BASEBALL_GRAVITY <- -13 - (1.0/30.0)
+::debug_ball <- false
 
 ::BaseballAttributes <- {
 	// visual
@@ -15,11 +16,12 @@ Entities.EnableEntityListening()
 	"ball speed mult" 					: 1
 	"ball gravity mult" 				: 1
 	"ball launch angle" 				: "-5 0 0"
+	"ball launch offset" 				: "32 0 -25"
 	"ball lifetime" 					: -1
 	"ball hitbox size mult" 			: 1	
 	"ball max bounces" 					: 0
 
-	"ball damage" 						: 0	
+	"ball damage" 						: 15
 	"ball heal on hit" 					: 0	
 	"ball no stun" 						: 0	
 	"ball kill icon"					: "" // defaults to "ball"
@@ -40,6 +42,8 @@ Entities.EnableEntityListening()
 
 	// explosion
 	"ball explodes"						: 0
+	"ball explosion damage" 			: 0	
+	"ball explosion always gib"			: 0
 }
 
 /** 
@@ -66,7 +70,7 @@ function PointHitsEntity(point, ent, pad)
 
 /** 
  * @param {integer} amount
- * @param {CTFPlayer} healer
+ * @param {CTFPlayer|null} healer
  * @returns {integer} how much health was healed
  */
 function CTFPlayer::Heal(amount, healer = null) {
@@ -140,7 +144,6 @@ function GetBaseballAttribs(ball) {
 	local ret_tbl = {}
 	foreach (attrib, defval in BaseballAttributes) {
 		local value = defval
-		local t = typeof defval
 		if(IsValidEntity(weapon)) {
 			if(typeof defval == "string")
 				value = "" + weapon.GetAttributeString(attrib, defval)
@@ -148,11 +151,13 @@ function GetBaseballAttribs(ball) {
 				value = weapon.GetAttribute(attrib, defval)
 		}
 		
-
-		if(attrib == "ball color") // horrible hack but nothing else uses Vector
+		// horrible hack job
+		if(attrib == "ball color")
 			value = DecodeAttribVectorString(value)
 		if(attrib == "ball launch angle")
 			value = DecodeAttribVectorString(value).ToQAngle()
+		if(attrib == "ball launch offset")
+			value = DecodeAttribVectorString(value)
 		if(attrib.find("cond") != null && value != "")
 			value = DecodeAttribCondString(value)
 		if(endswith(attrib, "attribute"))
@@ -187,9 +192,23 @@ function BaseballInit(self) {
 
 	// Physics
 	// replace starting velocity and Angle
-	local offset = attributes["ball launch angle"] * min(attributes["ball gravity mult"], 1.0)
-	local forward = (owner.EyeAngles() + offset).Forward() * GetPhysVelocity(physobj).Length()
-	local vel = (Vector(forward.x, forward.y, 0) * attributes["ball speed mult"]) + Vector(0, 0, forward.z)
+
+	// local eyefwd = owner.EyeAngles().Forward()
+	// local eyeup = owner.EyeAngles().Up()
+	// local eyeleft = owner.EyeAngles().Left() * -1.0 // now its the left lol
+	// local offset = attributes["ball launch offset"]
+	// local origin = owner.EyePosition() + (eyefwd * offset.x) + (eyeleft * offset.y) + (eyeup * offset.z)
+	// self.SetContextThink("DelayedOrigin", function(self) {printl(self.GetOrigin());self.SetAbsOrigin(origin)}, 0.01)
+	// self.SetAbsOrigin(origin)
+	// printl("test : " +origin)
+	// if(debug_ball)
+		// DebugDrawBox(self.GetOrigin(), self.GetBoundingMins(), self.GetBoundingMaxs(), 0, 0, 255, 0, 5)
+
+	local base_vel = GetPhysVelocity(physobj).Length()
+	local ang_offset = attributes["ball launch angle"] * min(attributes["ball gravity mult"], 1.0)
+	// local offset = QAngle()
+	local forward = (owner.EyeAngles() + ang_offset).Forward()
+	local vel = ((Vector(forward.x, forward.y, 0) * attributes["ball speed mult"]) + Vector(0, 0, forward.z)) * base_vel
 	SetPhysVelocity(physobj, vel, Vector(RandomInt(-500, 500), RandomInt(-500, 500), RandomInt(-500, 500)))
 
 	if(attributes["ball gravity mult"] == 0)
@@ -258,8 +277,8 @@ function BaseballTeammateCollide(self) {
 		data.m_LastMates = []
 		data.m_LastMatesCheck = Time() + 0.05
 		EntitiesInSphere(data.m_LastMates, 32, self.GetOrigin(), radius, 1)
-		data.m_LastMates = data.m_LastMates.filter(@(i, plr) plr.GetTeam() == self.GetTeam() && plr != owner)
-		data.m_LastMates = data.m_LastMates.filter(@(i, plr) data.m_tHitTeammates.find(plr.entindex()) == null)
+		data.m_LastMates = data.m_LastMates.filter(@(_i, plr) plr.GetTeam() == self.GetTeam() && plr != owner)
+		data.m_LastMates = data.m_LastMates.filter(@(_i, plr) data.m_tHitTeammates.find(plr.entindex()) == null)
 	}
 
 	// calculate once
@@ -343,7 +362,8 @@ function BaseballThink(self) {
 	velocity = GetPhysVelocity(phys)
 	SetPhysVelocity(phys, Vector(velocity.x, velocity.y, velocity.z + (BASEBALL_GRAVITY * gravity)), self.GetPhysAngularVelocity())
 
-	// DebugDrawBox(self.GetOrigin(), self.GetBoundingMins(), self.GetBoundingMaxs(), 255, 128, 0, 0, 0.05)
+	if(debug_ball)
+		DebugDrawBox(self.GetOrigin(), self.GetBoundingMins(), self.GetBoundingMaxs(), 255, 128, 0, 0, 0.55)
 
 	return 0.015
 }
@@ -361,10 +381,12 @@ function BaseballExplode(self) {
 		EntFireByHandle(data.m_hTrail, "Kill", "", 0.1, null, null)
 	}
 	if(data.m_Attributes["ball explodes"] != 0) {
-		CreateExplosion(ExplosionData(self.GetOwner(), data.m_Attributes["ball damage"] {
-			weapon = GetPropEntity(self, "m_hLauncher")
-			origin = self.GetOrigin()
-			radius = data.m_Attributes["ball explodes"]
+		local damage = data.m_Attributes["ball damage"] || data.m_Attributes["ball explosion damage"]
+		CreateExplosion(ExplosionData(self.GetOwner(), damage, {
+			weapon 		= GetPropEntity(self, "m_hLauncher")
+			origin 		= self.GetOrigin()
+			radius 		= data.m_Attributes["ball explodes"]
+			alwaysgib 	= data.m_Attributes["ball explosion always gib"]
 		}))
 	}
 	EntFireByHandle(self, "Kill", "", 0, null, null)
@@ -372,12 +394,12 @@ function BaseballExplode(self) {
 
 /** 
  * @type {function}
- * @param {CBaseEntity} entity
- * @param {float} speed
- * @param {Vector} point
- * @param {Vector} normal
+ * @param {CBaseEntity} _entity
+ * @param {float} _speed
+ * @param {Vector} _point
+ * @param {Vector} _normal
  */
-function BaseballCollision(entity, speed, point, normal) {
+function BaseballCollision(_entity, _speed, _point, _normal) {
 	self.GetScriptScope().BaseballData.m_iBounces++
 }
 
@@ -434,7 +456,8 @@ function OnBaseBallSpawned(entity) {
 	entity.SetContextThink("init baseball", BaseballInit, 0)
 	entity.SetContextThink("Baseball Think", BaseballThink, 0.016)
 
-	// DebugDrawBox(entity.GetOrigin(), entity.GetBoundingMins(), entity.GetBoundingMaxs(), 0, 255, 0, 0, 5)
+	if(debug_ball)
+		DebugDrawBox(entity.GetOrigin(), entity.GetBoundingMins(), entity.GetBoundingMaxs(), 0, 255, 0, 0, 5)
 	Hooks.Add(entity.GetScriptScope(), "VPhysicsCollision", BaseballCollision, "BaseballCollision")
 }
 
@@ -509,9 +532,9 @@ function ContextKill(self) {
 			}
 		}
 
-		if(data.m_Attributes["ball damage"] != 0) {
+		// if(data.m_Attributes["ball damage"] != 0) {
 			params.damage = data.m_Attributes["ball damage"]
-		}
+		// }
 
 		if(GetPropBool(ball, "m_bCritical")) {
 			params.damage_type = params.damage_type | DMG_CRITICAL // blame eminoma

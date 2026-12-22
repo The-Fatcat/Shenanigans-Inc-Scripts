@@ -951,7 +951,7 @@ function PeformShove(player, weapon) {
 			player.SetContextThink("shove think", ShoveThink, 0.1)
 
 		EntFire("glow_on_active", "kill")
-		// EntFire("tf_wearable", "RunScriptCode", "if(self.GetModelName() == `models/effects/santa_hat.mdl`) self.Kill()", 0.1, null)
+		EntFire("tf_wearable", "RunScriptCode", "if(IsValidEntity(self) && startswith(self.GetModelName(), `models/player/santa/`) && IsValidPlayer(self.GetOwner())) self.GetOwner().RemoveWearable(self)", 0.1, null)
 	}
 	function OnScriptHook_OnTakeDamage(params) {
 		/** @type {CBaseEntity|CTFPlayer} */

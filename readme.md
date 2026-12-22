@@ -32,7 +32,7 @@ Feel free to make a github issue if somethings missing from here :)
 
 ### baseball_attribs.nut
 - A bunch of attributes for baseball related stuff
-```js
+```ts
 //	Attribute Name					: default value
 	// Model of Baseball (effects hitbox) (auto-precached)
 	"ball model"					: ""

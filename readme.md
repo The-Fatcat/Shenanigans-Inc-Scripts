@@ -16,7 +16,7 @@ These are all the VScripts i have made for Shenanigans-Inc
 
 i might update these when i update my scripts on there ❤️
 
-<sub>blame github for terrible indention!</sub>
+> <sub>blame github for terrible indention!</sub>
 
 ## Custom Attribute Scripts
 > [!IMPORTANT]  

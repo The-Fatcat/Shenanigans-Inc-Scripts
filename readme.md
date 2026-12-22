@@ -24,7 +24,7 @@ i might update these when i update my scripts on there ❤️
 
 None of my scripts were built with 4 team support in mind
 
-They <bold>SHOULD</bold> for the most part still work
+They **SHOULD** for the most part still work
 
 
 Feel free to make a github issue if somethings missing from here :)

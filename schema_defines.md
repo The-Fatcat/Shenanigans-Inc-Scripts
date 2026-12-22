@@ -124,6 +124,20 @@
 		"name"					"ball hit enemy self cond"
 		"attribute_type"		"string"
 	}
+	"50023"
+	{
+		"name"					"ball explosion damage"
+	}
+	"50024"
+	{
+		"name"					"ball explosion always gib"
+	}
+	"50025"
+	{
+		"name"					"ball launch offset"
+		"attribute_type"		"string"
+		// front left up
+	}
 	// bump past future ball stuff
 	"50030"
 	{
